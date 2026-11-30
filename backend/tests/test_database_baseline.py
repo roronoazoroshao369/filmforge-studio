@@ -1,5 +1,6 @@
 """Verify the new database entrypoints against a disposable empty database."""
 
+from datetime import UTC, datetime
 import os
 from pathlib import Path
 import subprocess
@@ -96,5 +97,65 @@ def test_reseed_preserves_system_template_selection_and_version(tmp_path):
             assert db.exec_driver_sql(
                 "SELECT is_default, version FROM prompt_templates WHERE id='system_actor_image'"
             ).one() == (0, 3)
+    finally:
+        engine.dispose()
+
+
+def test_migrated_sqlite_supports_real_studio_writes_and_reopen(tmp_path):
+    """Use the real application engine, not metadata.create_all or a dependency override."""
+    path = tmp_path / "studio.sqlite"
+    env = {**os.environ, "DATABASE_URL": f"sqlite+aiosqlite:///{path}"}
+    for module in ("migrate_database", "seed_system_data"):
+        subprocess.run([sys.executable, "-m", f"app.scripts.{module}"],
+                       cwd=BACKEND, env=env, check=True, capture_output=True, text=True)
+
+    script = """
+import asyncio
+from fastapi.testclient import TestClient
+from app.main import app
+from app.core.db import close_db
+
+with TestClient(app) as client:
+    project = client.post('/api/v1/studio/projects', json={
+        'id': 'runtime-project', 'name': 'DEMO migrated project', 'style': '真人都市',
+    })
+    assert project.status_code == 201, project.text
+    chapter = client.post('/api/v1/studio/chapters', json={
+        'id': 'runtime-chapter', 'project_id': 'runtime-project',
+        'index': 1, 'title': 'DEMO chapter', 'raw_text': 'A lantern glows.',
+    })
+    assert chapter.status_code == 201, chapter.text
+    assert client.get('/api/v1/studio/chapters/runtime-chapter').json()['data']['raw_text'] == 'A lantern glows.'
+asyncio.run(close_db())
+"""
+    started = datetime.now(UTC).replace(microsecond=0)
+    result = subprocess.run([sys.executable, "-c", script], cwd=BACKEND, env=env,
+                            capture_output=True, text=True, timeout=60, check=False)
+    assert result.returncode == 0, result.stdout + result.stderr
+    # Reopen the migrated database in another process, preserving the first project.
+    reopened = """
+from fastapi.testclient import TestClient
+from app.main import app
+with TestClient(app) as client:
+    assert client.get('/api/v1/studio/projects/runtime-project').json()['data']['name'] == 'DEMO migrated project'
+    response = client.post('/api/v1/studio/projects', json={
+        'id': 'runtime-project-2', 'name': 'DEMO reopened project', 'style': '真人都市',
+    })
+    assert response.status_code == 201, response.text
+"""
+    result = subprocess.run([sys.executable, "-c", reopened], cwd=BACKEND, env=env,
+                            capture_output=True, text=True, timeout=60, check=False)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+    engine = sa.create_engine(f"sqlite:///{path}")
+    try:
+        with engine.connect() as db:
+            rows = db.exec_driver_sql("SELECT id, created_at, updated_at FROM projects ORDER BY id").all()
+            assert [row[0] for row in rows] == ["runtime-project", "runtime-project-2"]
+            for _, created, updated in rows:
+                assert started <= datetime.fromisoformat(created).replace(tzinfo=UTC) <= datetime.now(UTC)
+                assert started <= datetime.fromisoformat(updated).replace(tzinfo=UTC) <= datetime.now(UTC)
+            assert db.exec_driver_sql("PRAGMA integrity_check").scalar_one() == "ok"
+            assert db.exec_driver_sql("PRAGMA foreign_key_check").all() == []
     finally:
         engine.dispose()

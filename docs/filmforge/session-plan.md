@@ -22,6 +22,10 @@ S38 [micro-story shot planning contract](micro-story-shot-planning-contract.md):
 
 S39 [pinned reference bible contract](pinned-reference-bible-contract.md): proposed #44 stable identity, immutable selected media, rights and retention; existing focused SQLite 65/Node 20 pass, no new product behavior. S37–39 design slices complete within proposed scope. S40 return to owner gates, not another speculative design/fixture. Resolve actual #40 evidence/signoff, #37 rights evidence, applicable #05 GO, B D1–D5, #43/#44 proposal and human/locking boundaries; execute only one authorized next slice. Independent offline lock proof is allowed only with a defined approved design target and disposable runner; no production write or bypass. #55 separately gates provider.
 
+## Local integrated runtime checkpoint — 2026-11-30
+
+Owner directed local live Studio verification rather than further isolated fixtures/design loops. [SQLite runtime compatibility follow-up](evidence/local-runtime-sqlite-compatibility.md) resolves actual Project POST failure after migration, with regression and live Chromium Project/Chapter plus real API Sequence/Canvas and UI reread. Existing gates and ticket dependencies unchanged. Next independently authorized technical slice: existing synthetic fixed-record worker delivery on migrated SQLite with actual engine, inspect database business baseline and mock provider/storage boundaries, validate Task/Take/FileItem/Cut; no new adoption authority, real provider, creative approval or new C1 feature. Keep #05/#37/#40/#43/#44/#55 gate requirements; product-first order remains B, #43/#44 and #42 prerequisites, #46, #42/#45, #47 when explicitly authorized. Do not claim full export from test media.
+
 ## Execution queue — ordered by evidence, not ticket ID
 
 | Session goal | Existing ticket(s) | Acceptance / boundary |
