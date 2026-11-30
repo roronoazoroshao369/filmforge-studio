@@ -38,3 +38,5 @@ Sử dụng schema asset hiện có lưu identity, costume, voice/style ref và 
 
 ## Comments
 - 2026-11-23 — New Creator-First backlog after owner chose personally owned channel monetization, not SaaS or customer production. **Planning only**; no work completed.
+
+- 2026-11-30 — S39 proposed [pinned reference bible contract](../../../docs/filmforge/pinned-reference-bible-contract.md), baseline f34eeea7119e841e6f2efce609cefed3fb51ea54. Stable asset identity vs mutable defaults, exact FileItem/usage/rights, two synthetic revision examples, CAS/receipt/retention and future TDD plan. Existing scoped SQLite regressions 65 passed/1 deselected (not mysql)/32.51s, Node 20/3.298s, exit 0; 28 file/line links verified. Not acceptance tests for #44; no new code, rights or approval. Keep needs-triage/not-started, dependencies 37,43. Locate delivery via git log -1 -- docs/filmforge/pinned-reference-bible-contract.md.

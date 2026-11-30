@@ -20,6 +20,8 @@ S37 [decision packet](adoption-b-decision-packet.md) delivered as proposed desig
 
 S38 [micro-story shot planning contract](micro-story-shot-planning-contract.md): proposed #43 source mapping, real human approval and admission gate, two synthetic design examples, #44 reference/rights requirements. #43 still blocked by #40; no product implementation approval. S39 choose atomic B receipt only with explicit D1–D5 and all gates/target/locking proof; otherwise #43 approval receipt only after dependencies, mapping, human boundary and GO; if neither is authorized, #44 independent pinned reference/rights design contract based on live source (no dependency removal), then return to owner gates. Avoid repeated fixtures or governance-only work.
 
+S39 [pinned reference bible contract](pinned-reference-bible-contract.md): proposed #44 stable identity, immutable selected media, rights and retention; existing focused SQLite 65/Node 20 pass, no new product behavior. S37–39 design slices complete within proposed scope. S40 return to owner gates, not another speculative design/fixture. Resolve actual #40 evidence/signoff, #37 rights evidence, applicable #05 GO, B D1–D5, #43/#44 proposal and human/locking boundaries; execute only one authorized next slice. Independent offline lock proof is allowed only with a defined approved design target and disposable runner; no production write or bypass. #55 separately gates provider.
+
 ## Execution queue — ordered by evidence, not ticket ID
 
 | Session goal | Existing ticket(s) | Acceptance / boundary |
