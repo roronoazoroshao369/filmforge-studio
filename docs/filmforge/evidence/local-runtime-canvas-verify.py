@@ -46,7 +46,24 @@ with sqlite3.connect(f'file:{r}/studio.sqlite?mode=ro', uri=True) as c:
     assert b == (r / 'fixture.mp4').read_bytes()
     assert hashlib.sha256(b).hexdigest() == f['content_hash'] and len(b) == f['size_bytes']
     worker = (r / 'worker.log').read_text()
-    assert t['worker_instance_id'] in worker and worker.count('MOCK POST') == 1 and worker.count('MOCK GET') == 2
+    if (r/'restart.json').exists():
+        restart = json.loads((r/'restart.json').read_text())
+        resumed = (r/'worker-resumed.log').read_text()
+        assert restart['firstExit'] == 0 and restart['firstPid'] != restart['second']['pid']
+        assert restart['first'] == restart['stopped']
+        assert restart['first']['id'] == restart['second']['task']['id'] == t['id']
+        assert restart['first']['provider_task_id'] == restart['second']['task']['provider_task_id'] == t['provider_task_id']
+        assert restart['first']['status'] == restart['second']['task']['status'] == 'running'
+        assert restart['first']['last_polled_at'] != restart['second']['task']['last_polled_at']
+        assert restart['first']['worker_instance_id'] != restart['second']['workerId']
+        assert restart['first']['worker_instance_id'] in worker and restart['second']['workerId'] in resumed
+        assert worker.count('MOCK POST') == 1 and resumed.count('MOCK POST') == 0
+        assert worker.count('MOCK GET media.test') == 0 and resumed.count('MOCK GET media.test') == 1
+        assert 'MOCK RUNNING' in worker and 'MOCK RUNNING' in resumed and 'WORKER STOP' in resumed
+        assert 'MOCK GET fixture.test /v1/contents/generations/tasks/demo-remote-video' in resumed
+        assert t['worker_instance_id'] == restart['first']['worker_instance_id']
+    else:
+        assert t['worker_instance_id'] in worker and worker.count('MOCK POST') == 1 and worker.count('MOCK GET') == 2
     assert 'WORKER STOP' in worker and j['errors'] == j['blocked'] == []
     summary = {'counts': counts, 'task': t, 'output': o, 'file': f, 'node': {k: v for k, v in n.items() if k != 'outputs'}, 'result_set': s['id'], 'canvas': g, 'network': dict(collections.Counter(str(x['status']) + ' ' + x['method'] for x in j['requests'])), 'integrity': 'ok', 'foreign_key_check': [], 'alembic': q('select version_num from alembic_version')}
     assert summary['alembic'] == [{'version_num': '174afba8895d'}]

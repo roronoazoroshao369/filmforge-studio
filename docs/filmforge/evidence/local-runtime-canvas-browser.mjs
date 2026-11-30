@@ -4,7 +4,7 @@ import {once} from 'node:events'
 import {createServer as netServer} from 'node:net'
 import {createServer as httpServer} from 'node:http'
 import {writeFile,appendFile,realpath,readFile} from 'node:fs/promises'
-import {existsSync} from 'node:fs'
+import {existsSync,appendFileSync} from 'node:fs'
 import {basename,dirname} from 'node:path'
 import {createHash} from 'node:crypto'
 import {chromium} from 'playwright'
@@ -16,10 +16,13 @@ for(const dir of ['','backend/','front/'])for(const f of ['.env','.env.local','.
 const port=()=>new Promise((ok,no)=>{const s=netServer();s.on('error',no);s.listen(0,'127.0.0.1',()=>{const p=s.address().port;s.close(()=>ok(p))})})
 const bp=await port(),fp=await port(),mp=await port(),api='http://127.0.0.1:'+bp,origin='http://127.0.0.1:'+fp,media='http://127.0.0.1:'+mp
 const env={HOME:cache+'/test-home',PATH:cache+'/ffmpeg-n8.1-latest-linux64-gpl-8.1/bin:/usr/bin:/bin',PYTHONPATH:root+'/backend',RUN:run,DATABASE_URL:'sqlite+aiosqlite:///'+run+'/studio.sqlite',CORS_ORIGINS:origin,S3_PUBLIC_BASE_URL:media,AWS_EC2_METADATA_DISABLED:'true',PYTHONDONTWRITEBYTECODE:'1'}
+const restart=process.env.CANVAS_RESTART==='1'
+if(restart)assert.ok(!existsSync(run+'/release-provider'))
+if(restart)env.CANVAS_RESTART='1'
 const processes=[],errors=[],blocked=[],requests=[]
 let server,browser,page,objectServer
 const python=cache+'/venv/bin/python'
-const launch=(role,args)=>{const p=spawn(python,[run+'/runtime.py',role,...args],{cwd:root+'/backend',env,stdio:['ignore','pipe','pipe']});processes.push(p);for(const s of [p.stdout,p.stderr])s.on('data',d=>{void appendFile(run+'/'+role+'.log',d)});return p}
+const launch=(role,args,label=role)=>{const p=spawn(python,[run+'/runtime.py',role,...args],{cwd:root+'/backend',env,stdio:['ignore','pipe','pipe']});processes.push(p);for(const s of [p.stdout,p.stderr])s.on('data',d=>{appendFileSync(run+'/'+label+'.log',d)});return p}
 const call=async(path,method='GET',body,expected=200)=>{const r=await fetch(api+path,{method,headers:{'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});const j=await r.json();assert.equal(r.status,expected,method+' '+path+' '+JSON.stringify(j).slice(0,800));console.log('HTTP',method,path,r.status);return j.data}
 try{
 execFileSync(python,[run+'/runtime.py','seed'],{cwd:root+'/backend',env,stdio:'inherit'})
@@ -64,6 +67,40 @@ const replay=sr.request().postDataJSON()
 console.log('UI RUN',JSON.stringify(accepted))
 await writeFile(run+'/admission.json',JSON.stringify({project:project.id,chapter:chapter.id,sequence:seq.id,canvas:canvas.id,accepted},null,2))
 let state,node
+if(restart){
+  const snapshot=()=>JSON.parse(execFileSync(python,['-c',[
+    'import sqlite3,json,sys',
+    "c=sqlite3.connect('file:'+sys.argv[1]+'/studio.sqlite?mode=ro',uri=True)",
+    'c.row_factory=sqlite3.Row',
+    "r=c.execute('select id,status,stage,execution_mode,provider_task_id,remote_status,worker_instance_id,last_polled_at,next_poll_at from tasks where id=?',(sys.argv[2],)).fetchone()",
+    "print(json.dumps(dict(r) if r else None))"
+  ].join(';'),run,accepted.task_ids[0]],{encoding:'utf8'}))
+  const waitFor=async(test,label)=>{for(let i=0;i<120;i++){const v=await test();if(v)return v;await new Promise(r=>setTimeout(r,250))}throw new Error('Timed out: '+label)}
+  const log=async(name)=>{try{return await readFile(run+'/'+name+'.log','utf8')}catch(e){if(e.code==='ENOENT')return '';throw e}}
+  const first=await waitFor(()=>{const t=snapshot();return t?.status==='running'&&t.provider_task_id==='demo-remote-video'&&t.remote_status==='running'&&t.last_polled_at&&t},'committed first remote poll')
+  assert.equal(first.execution_mode,'remote')
+  const firstLog=await waitFor(async()=>{const l=await log('worker');return l.includes('MOCK RUNNING')&&l},'first mock poll log')
+  assert.equal(firstLog.match(/MOCK POST/g)?.length,1)
+  assert.ok(firstLog.includes(first.worker_instance_id))
+  assert.ok(firstLog.includes('MOCK RUNNING'))
+  assert.ok(!firstLog.includes('MOCK GET media.test'))
+  const exited=once(worker,'close');worker.kill('SIGTERM');await exited
+  assert.equal(worker.exitCode,0);assert.equal(worker.signalCode,null)
+  const stopped=snapshot();assert.deepEqual(stopped,first)
+  assert.ok((await log('worker')).includes('WORKER STOP'))
+  console.log('FIRST WORKER EXIT',worker.pid,JSON.stringify(stopped))
+  const resumed=launch('worker',[],'worker-resumed')
+  assert.notEqual(resumed.pid,worker.pid)
+  const second=await waitFor(async()=>{const l=await log('worker-resumed');const m=l.match(/WORKER RUN (\d+) ([a-f0-9]+)/);const t=snapshot();return m&&l.includes('MOCK RUNNING')&&t?.last_polled_at!==stopped.last_polled_at&&{pid:Number(m[1]),workerId:m[2],task:t}},'new daemon committed poll of original remote ID')
+  assert.equal(second.pid,resumed.pid);assert.notEqual(second.workerId,first.worker_instance_id)
+  assert.equal(second.task.id,first.id);assert.equal(second.task.status,'running');assert.equal(second.task.provider_task_id,first.provider_task_id)
+  assert.equal(second.task.remote_status,'running')
+  assert.ok(!(await log('worker-resumed')).includes('MOCK POST'))
+  assert.ok(!(await log('worker-resumed')).includes('MOCK GET media.test'))
+  await writeFile(run+'/restart.json',JSON.stringify({firstPid:worker.pid,first,stopped,second,firstExit:worker.exitCode},null,2))
+  console.log('SECOND WORKER POLL',JSON.stringify(second))
+  await writeFile(run+'/release-provider','release')
+}
 for(let i=0;i<80;i++){state=await call(url('/runtime'));node=state.runs.find(r=>r.id===accepted.run_id)?.nodes[0];if(['succeeded','failed','cancelled'].includes(node?.status))break;await new Promise(r=>setTimeout(r,500))}
 assert.equal(node.status,'succeeded',JSON.stringify(node));assert.ok(node.current_output_updated);assert.equal(node.outputs.length,1);assert.equal(state.current_outputs.m[0].file_id,node.outputs[0].file_id)
 assert.deepEqual(await call(url('/runs'),'POST',replay),accepted)

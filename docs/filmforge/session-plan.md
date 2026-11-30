@@ -31,6 +31,8 @@ Owner directed local live Studio verification rather than further isolated fixtu
 
 [Live current Scene Canvas media run](evidence/local-runtime-canvas-worker.md) PASS: actual browser precheck/run, separate TaskWorker.run, migrated DB, strict MockTransport/storage doubles, exact current/history, reload/playback and replay/retention guard. Next approved C1 slice only when actual gates met; otherwise one concrete daemon graceful restart/resume same persisted remote ID in the live harness, one total submit and no worker overlap, no new authority or standalone fixture loop. See master prompt for acceptance and commands.
 
+[Live Scene Canvas graceful restart](evidence/local-runtime-canvas-restart.md) PASS: two sequential real worker daemons on migrated DB, persisted remote ID survives SIGTERM, new daemon polls and delivers without duplicate submit, browser reload/playback and replay/retention. Stop synthetic normal/restart refinement; next actual owner decisions and prerequisite evidence, then one genuinely approved product-critical slice. No assumed GO, D1–D5 or rights approval; no unrelated fixtures or speculative design.
+
 ## Execution queue — ordered by evidence, not ticket ID
 
 | Session goal | Existing ticket(s) | Acceptance / boundary |

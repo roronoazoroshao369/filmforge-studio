@@ -57,6 +57,9 @@ def provider(request):
         assert any('DEMO Lantern' in item.get('text','') for item in body['content'])
         return httpx.Response(200,json={'id':'demo-remote-video'})
     if (method,host,route)==('GET','fixture.test','/v1/contents/generations/tasks/demo-remote-video'):
+        if os.environ.get('CANVAS_RESTART') == '1' and not (run/'release-provider').exists():
+            print('MOCK RUNNING',flush=True)
+            return httpx.Response(200,json={'status':'running'})
         return httpx.Response(200,json={'status':'succeeded','content':{'video_url':'https://media.test/output.mp4'}})
     if (method,host,route)==('GET','media.test','/output.mp4'):
         return httpx.Response(200,content=(run/'fixture.mp4').read_bytes(),headers={'Content-Type':'video/mp4'})
