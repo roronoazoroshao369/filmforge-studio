@@ -80,6 +80,10 @@ env -i HOME="$CACHE/test-home" PATH="$CACHE/ffmpeg-n8.1-latest-linux64-gpl-8.1/b
 
 Preview / and /api HTTP 530 (observed this session); protected 403 not verified. No ingress/deploy/provider/cost/production/private content/creative approval. Tracker dependencies #42 (41), #43 (40,41), #44 (37,43), #46 (42,43,44) and original acceptance unchanged. C1 independent contract only; full #46 not started. Rollback docs by reviewed revert; no runtime change.
 
-## Next bounded implementation acceptance
+## S34 follow-up (test-only)
+
+[S34 evidence](evidence/s34-delivery-authority-boundary.md) verifies the real delivery callback contrast, rejection of mismatched prompt registration, and extends the read-only helper for expected sequence/result identity, retired scene, and delivery status/reason. The S20/S33 limitations above describe their historical baselines; S34 does not establish full authority or atomic adoption, fixed-source/revision CAS, byte validity or MySQL concurrency. B remains proposed, not approved.
+
+## Next bounded implementation acceptance (S33 historical plan)
 
 S34: **test-only authority boundary proof** if design approval still absent, using the actual existing canvas video admission + synthetic TaskService.finish with real deliver_media callback and current scope. (1) Verify published/canvas_history output and pointer/result exact identity; real directing_unit comparison retains candidate_take. (2) Demonstrate ordinary canvas output cannot register_take against a genuinely unrelated confirmed prompt/unit; no prompt fabrication or mutation; no Take, Cut or ActiveCut side effect. (3) Extend test-only resolver coverage for same-project wrong scene, retired scene, exact observed result after same-basis rerun and delivery facts; no production bypass; run focused and aggregate. (4) Preserve tracker status, record actual limitations and next design gate. If B is explicitly approved and actor/retention/consumer/lock design is settled, first production slice may be authority + atomic receipt only with RED/GREEN and rollback/race tests; defer Cut confirmation/UI/export to later slices. Do not claim full #46 from either slice.
