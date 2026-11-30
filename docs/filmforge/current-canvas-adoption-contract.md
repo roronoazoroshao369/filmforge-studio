@@ -2,6 +2,8 @@
 
 Status: **proposed, implementation blocked on authority design approval**. 2026-11-30; baseline `c007570ece1d15f3d3bbe89dc10390abefb71898` (delivered S32). Ticket [#46](../../.scratch/filmforge-studio/issues/46-reuse-takes-and-cuts-for-editable-short-assembly.md). This is a bounded decision contract, not an accepted schema/API ADR or product implementation.
 
+**S37 follow-up:** [decision packet](adoption-b-decision-packet.md) narrows B representation and explicitly corrects MySQL isolation to READ COMMITTED; pending owner decisions, writer coordination and proof. This S33 contract is historical evidence, not implementation approval.
+
 ## Scope and decision
 
 In: resolve a current scene-canvas video to immutable provenance, define explicit human adoption and future Cut integration, specify transactional and negative acceptance. Out: provider requests, UI/API/schema/migration changes, auto-adoption, exports, creative/release approval. No TaskService lifecycle change. Preserve [fixed-record contract](../development/architecture/directing-fixed-records.md), [retired edit delivery](../development/architecture/directing-edit-delivery.md) and [ADR 0014](../development/adr/0014-retire-scene-version-api.md); [ADR 0010](../development/adr/0010-independent-canvas-ownership.md) excludes free canvases from scene authority.
