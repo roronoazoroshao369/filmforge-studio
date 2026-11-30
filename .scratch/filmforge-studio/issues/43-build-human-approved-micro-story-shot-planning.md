@@ -38,3 +38,6 @@ Thêm mẫu story beats/hook cho original short; từ một ý tưởng → shot
 
 ## Comments
 - 2026-11-23 — New Creator-First backlog after owner chose personally owned channel monetization, not SaaS or customer production. **Planning only**; no work completed.
+
+- 2026-11-30 — S38 proposed [micro-story shot planning contract](../../../docs/filmforge/micro-story-shot-planning-contract.md), baseline b5482b78800bb00ee090b492aad40c93c65fd356. Source-grounded current canvas vs fixed-record plan, explicit private human approval, two illustrative synthetic story/shot examples, fail-closed admission, receipt/CAS and #44 reference mapping. No runtime behavior or acceptance test added, no owner signoff. Keep needs-triage/not-started and dependencies 40,41. Locate delivery via git log -1 -- docs/filmforge/micro-story-shot-planning-contract.md.
+- S38 verification: existing SQLite regression 226 passed/7 deselected (not mysql)/82.05s, Node 20/3.286s, exit 0; 26 contract file/line links validated. Not a #43 acceptance test. See current handoff and master prompt.

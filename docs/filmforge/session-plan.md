@@ -18,6 +18,8 @@ Prioritize C1 editorial/finishing vertical slice, then module-level localization
 
 S37 [decision packet](adoption-b-decision-packet.md) delivered as proposed design: B1 recommended, owner D1–D5 decisions and real local-human/target/locking proof pending, no application changes. Existing regressions 161 SQLite/20 Node pass. Next independent S38 #43 draft/approved shot-plan contract while blocked, unless B and applicable GO explicitly recorded; no dependency or gate override.
 
+S38 [micro-story shot planning contract](micro-story-shot-planning-contract.md): proposed #43 source mapping, real human approval and admission gate, two synthetic design examples, #44 reference/rights requirements. #43 still blocked by #40; no product implementation approval. S39 choose atomic B receipt only with explicit D1–D5 and all gates/target/locking proof; otherwise #43 approval receipt only after dependencies, mapping, human boundary and GO; if neither is authorized, #44 independent pinned reference/rights design contract based on live source (no dependency removal), then return to owner gates. Avoid repeated fixtures or governance-only work.
+
 ## Execution queue — ordered by evidence, not ticket ID
 
 | Session goal | Existing ticket(s) | Acceptance / boundary |
