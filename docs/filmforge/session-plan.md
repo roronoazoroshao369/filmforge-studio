@@ -28,6 +28,9 @@ Owner directed local live Studio verification rather than further isolated fixtu
 
 [Migrated-runtime worker candidate delivery](evidence/local-runtime-worker-delivery.md) verifies existing fixed-record TaskWorker scheduler, actual app-engine persistence and synthetic media with boundary doubles; no new authority or product feature. Next if applicable owner gates remain unsigned: one active Scene Canvas media run via real loopback browser/API and one worker daemon on migrated SQLite; no session override, no mock app routes, no B adoption or new Take, no provider egress. If B/GO/target/human/lock gates genuinely resolved, smallest approved product slice instead. No repeated standalone fixture loop or speculative design.
 
+
+[Live current Scene Canvas media run](evidence/local-runtime-canvas-worker.md) PASS: actual browser precheck/run, separate TaskWorker.run, migrated DB, strict MockTransport/storage doubles, exact current/history, reload/playback and replay/retention guard. Next approved C1 slice only when actual gates met; otherwise one concrete daemon graceful restart/resume same persisted remote ID in the live harness, one total submit and no worker overlap, no new authority or standalone fixture loop. See master prompt for acceptance and commands.
+
 ## Execution queue — ordered by evidence, not ticket ID
 
 | Session goal | Existing ticket(s) | Acceptance / boundary |
