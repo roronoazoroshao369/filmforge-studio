@@ -26,6 +26,8 @@ S39 [pinned reference bible contract](pinned-reference-bible-contract.md): propo
 
 Owner directed local live Studio verification rather than further isolated fixtures/design loops. [SQLite runtime compatibility follow-up](evidence/local-runtime-sqlite-compatibility.md) resolves actual Project POST failure after migration, with regression and live Chromium Project/Chapter plus real API Sequence/Canvas and UI reread. Existing gates and ticket dependencies unchanged. Next independently authorized technical slice: existing synthetic fixed-record worker delivery on migrated SQLite with actual engine, inspect database business baseline and mock provider/storage boundaries, validate Task/Take/FileItem/Cut; no new adoption authority, real provider, creative approval or new C1 feature. Keep #05/#37/#40/#43/#44/#55 gate requirements; product-first order remains B, #43/#44 and #42 prerequisites, #46, #42/#45, #47 when explicitly authorized. Do not claim full export from test media.
 
+[Migrated-runtime worker candidate delivery](evidence/local-runtime-worker-delivery.md) verifies existing fixed-record TaskWorker scheduler, actual app-engine persistence and synthetic media with boundary doubles; no new authority or product feature. Next if applicable owner gates remain unsigned: one active Scene Canvas media run via real loopback browser/API and one worker daemon on migrated SQLite; no session override, no mock app routes, no B adoption or new Take, no provider egress. If B/GO/target/human/lock gates genuinely resolved, smallest approved product slice instead. No repeated standalone fixture loop or speculative design.
+
 ## Execution queue — ordered by evidence, not ticket ID
 
 | Session goal | Existing ticket(s) | Acceptance / boundary |
