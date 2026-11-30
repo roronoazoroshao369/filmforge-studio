@@ -1,7 +1,9 @@
 """Test-only synthetic picture master; not a production renderer or persisted authority."""
 
 import hashlib
+import json
 import subprocess
+from dataclasses import dataclass
 
 from sqlalchemy import select
 
@@ -15,6 +17,21 @@ from app.services.studio.files import require_available_file
 
 def _hash(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+@dataclass(frozen=True)
+class PictureReceipt:
+    """In-memory trusted-fixture binding, not an authorization token."""
+
+    manifest_sha256: str
+    picture_sha256: str
+
+
+def manifest_sha256(manifest):
+    """Hash the full JSON manifest; preserve list order, ignore dictionary key order."""
+    canonical = json.dumps(manifest, sort_keys=True, separators=(',', ':'),
+                           ensure_ascii=False, allow_nan=False)
+    return hashlib.sha256(canonical.encode('utf-8')).hexdigest()
 
 
 async def build_manifest(store, sequence_id, revision_id, paths, width, height):
@@ -61,6 +78,7 @@ async def build_manifest(store, sequence_id, revision_id, paths, width, height):
 
 def render_picture(manifest, paths, output):
     """Only trusted synthetic fixture manifest; no user paths, storage or API integration."""
+    manifest_hash = manifest_sha256(manifest)
     width, height = manifest['width'], manifest['height']
     args = ['ffmpeg', '-v', 'error', '-nostdin', '-filter_complex_threads', '1']
     filters, labels, index = [], [], 0
@@ -83,3 +101,4 @@ def render_picture(manifest, paths, output):
     subprocess.run(args + ['-filter_complex', ';'.join(filters), '-map', '[out]', '-an', '-r', '25',
                            '-c:v', 'libx264', '-threads', '1', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-n', str(output)],
                    check=True, timeout=30)
+    return PictureReceipt(manifest_hash, _hash(output))

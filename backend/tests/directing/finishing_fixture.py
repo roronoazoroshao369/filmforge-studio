@@ -7,10 +7,21 @@ import subprocess
 import wave
 from pathlib import Path
 
+from tests.directing.picture_master_fixture import PictureReceipt, manifest_sha256
+
 FONT = Path('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf')
 
 
-def finish_master(manifest, picture, picture_hash, cues, target):
+def finish_master(manifest, picture, receipt, cues, target):
+    """Finish only a picture bound to the requested trusted fixture manifest."""
+    if not isinstance(receipt, PictureReceipt):
+        raise ValueError('render receipt required')
+    if manifest_sha256(manifest) != receipt.manifest_sha256:
+        raise ValueError('manifest receipt mismatch')
+    _finish_picture(manifest, picture, receipt.picture_sha256, cues, target)
+
+
+def _finish_picture(manifest, picture, picture_hash, cues, target):
     """Use only trusted local synthetic picture, tones and bounded ASCII cue fixtures."""
     w, h, duration = manifest['width'], manifest['height'], manifest['duration_ms']
     if (w, h) not in {(180, 320), (320, 180)} or manifest['fps'] != 25:

@@ -154,14 +154,16 @@ async def test_temporal_reshoot_through_portrait_finishing(tmp_path):
             for label, shot, manifest in zip(('a', 'b'), (1, 3), manifests):
                 expected = [(shot, i) for i in range(5, 25)] + [None]*10 + [(2, i) for i in range(10, 30)]
                 picture, master = tmp_path/f'picture-{label}.mp4', tmp_path/f'finished-{label}.mp4'
-                render_picture(manifest, paths, picture)
+                receipt = render_picture(manifest, paths, picture)
                 check_frames(picture, 180, 320, expected)
                 picture_hash = digest(picture)
-                finish_master(manifest, picture, picture_hash, CUES, master)
+                finish_master(manifest, picture, receipt, CUES, master)
                 check_frames(master, 180, 320, expected, captions=True)
                 check_finished(master)
                 assert digest(picture) == picture_hash
-                record = dict(manifest, picture_sha256=picture_hash, master_sha256=digest(master))
+                assert receipt.picture_sha256 == picture_hash
+                record = dict(manifest, manifest_sha256=receipt.manifest_sha256,
+                              picture_sha256=picture_hash, master_sha256=digest(master))
                 sidecar = master.with_suffix('.json')
                 sidecar.write_text(json.dumps(record, indent=2), encoding='utf-8')
                 assert json.loads(sidecar.read_text(encoding='utf-8')) == record
