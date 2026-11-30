@@ -14,7 +14,7 @@ Main-only; no secret/paid provider/private IP egress by default; fixture-first d
 
 ## Owner-directed acceleration — 2026-11-28
 
-Prioritize C1 editorial/finishing vertical slice, then module-level localization and later roadmap gates. Defer #68/#69 infrastructure recovery and small #66 slices; no gate/status waiver or unchecked runtime merge. The first independent technical target is the #46 reshoot-to-new-cut regression in the [current handoff](session-handoff.md); #42/#43/#44 remain blockers for full #46 acceptance. GitHub-only delivery; use an actually available executable checkout/runner for tests. See [master prompt](session-master-prompt.md) for exact next goal.
+Prioritize C1 editorial/finishing vertical slice, then module-level localization and later roadmap gates. Defer #68/#69 infrastructure recovery and small #66 slices; no gate/status waiver or unchecked runtime merge. The first independent technical target is the #46 reshoot-to-new-cut regression in the [current handoff](session-handoff.md); #42/#43/#44 remain blockers for full #46 acceptance. GitHub main-only delivery; owner 2026-11-30 explicitly resumed FilmForgeStudio MCP execution with DevExpert. S32 regression passed; next S33 is the bounded current-canvas adoption authority contract with existing regression verification. See [master prompt](session-master-prompt.md) for exact next goal.
 
 ## Execution queue — ordered by evidence, not ticket ID
 
