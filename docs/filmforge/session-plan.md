@@ -39,6 +39,8 @@ Owner directed local live Studio verification rather than further isolated fixtu
 
 [Disabled private human approval primitive (#43)](evidence/private-human-approval-boundary.md) implements only an unbound process-local challenge validator with synthetic verifier tests, not a real authenticated human boundary or atomic receipt. Actual app SQLite foreign_keys=0 observed on disposable DB. #43 in-progress, dependencies unchanged. Next independently fix actual app SQLite FK enforcement under TDD and migrated/seeded runtime/reconnect/orphan rejection/legacy regressions; no new receipt/route/provider. Then real private interactive issuer and actual MySQL RC restricted graph proof before enabled receipt/admission/B1; #37/#40/#55 remain gates. No repeated normal/restart media fixture or speculative design loop.
 
+[Actual SQLite runtime FK enforcement (#43)](evidence/local-runtime-sqlite-fk-enforcement.md): RED missing-project insert accepted; GREEN app engine FK ON verified on multiple physical connections/reconnect/reopen, true FK rejection/rollback and valid deletion cascade, now() preserved. Fresh migrated/seeded DB only; no old DB integrity audit or MySQL proof. Next one actual private human issuer slice if genuine approved mechanism available; otherwise read-only server-derived approval snapshot/digest for restricted exact existing records, no fake actor/rights/target, no receipt or enabled C1/B. #43 remains in-progress; gate dependencies unchanged.
+
 ## Execution queue — ordered by evidence, not ticket ID
 
 | Session goal | Existing ticket(s) | Acceptance / boundary |

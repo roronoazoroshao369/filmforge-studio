@@ -20,9 +20,17 @@ def _sqlite_now() -> str:
     return datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S")
 
 
-def _register_sqlite_now(dbapi_connection, _connection_record) -> None:
-    """Install the legacy migration's now() function on every runtime connection."""
+def _configure_sqlite_connection(dbapi_connection, _connection_record) -> None:
+    """Preserve legacy defaults and enforce foreign keys on every runtime connection."""
     dbapi_connection.create_function("now", 0, _sqlite_now)
+    cursor = dbapi_connection.cursor()
+    try:
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.execute("PRAGMA foreign_keys")
+        if cursor.fetchone() != (1,):
+            raise RuntimeError("SQLite runtime connection requires foreign key enforcement")
+    finally:
+        cursor.close()
 
 
 def _build_engine() -> AsyncEngine:
@@ -35,7 +43,7 @@ def _build_engine() -> AsyncEngine:
         **options,
     )
     if bind.dialect.name == "sqlite":
-        event.listen(bind.sync_engine, "connect", _register_sqlite_now)
+        event.listen(bind.sync_engine, "connect", _configure_sqlite_connection)
     return bind
 
 
