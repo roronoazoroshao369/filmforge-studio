@@ -1,7 +1,7 @@
 # 43 — Build human-approved micro-story shot planning
 
 Status: ready-for-agent
-Progress: not-started
+Progress: in-progress
 Type: task
 Phase: C1
 Priority: P1
@@ -43,3 +43,5 @@ Thêm mẫu story beats/hook cho original short; từ một ý tưởng → shot
 
 - 2026-11-30 — S38 proposed [micro-story shot planning contract](../../../docs/filmforge/micro-story-shot-planning-contract.md), baseline b5482b78800bb00ee090b492aad40c93c65fd356. Source-grounded current canvas vs fixed-record plan, explicit private human approval, two illustrative synthetic story/shot examples, fail-closed admission, receipt/CAS and #44 reference mapping. No runtime behavior or acceptance test added, no owner signoff. Keep needs-triage/not-started and dependencies 40,41. Locate delivery via git log -1 -- docs/filmforge/micro-story-shot-planning-contract.md.
 - S38 verification: existing SQLite regression 226 passed/7 deselected (not mysql)/82.05s, Node 20/3.286s, exit 0; 26 contract file/line links validated. Not a #43 acceptance test. See current handoff and master prompt.
+
+- 2026-12-01 — Disabled private approval primitive slice: [evidence](../../../docs/filmforge/evidence/private-human-approval-boundary.md). Baseline e71ef69f8cc811859efa805e3c0e3ed1ab108f81. Synthetic verifier only in tests, default deny, exact scope/session/digest, one-time expiring challenge, no route/receipt/DB or Task/Take/Cut effects. RED missing module exit 2; initial GREEN 29; final focused 157 passed (32 new)/17 MySQL skipped, Pylint 10/10 exit 0, Node 20 exit 0. Full backend 1563 passed/62 skipped (61 MySQL, 1 storage)/1 Alembic warning/542.98s, exit 0. Actual app SQLite foreign_keys=0; real human issuer, confirmed target, MySQL RC and durable atomic receipt remain missing. #43 in-progress, all acceptance unchecked, dependencies 05,41 unchanged. Next independent actual SQLite FK enforcement slice; no production C1/adoption enablement. Delivery via git log -1 -- docs/filmforge/evidence/private-human-approval-boundary.md.

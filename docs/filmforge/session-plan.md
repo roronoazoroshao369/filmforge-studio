@@ -37,6 +37,8 @@ Owner directed local live Studio verification rather than further isolated fixtu
 
 [ADR 0015](../development/adr/0015-filmforge-controlled-local-c1.md) supersedes unsigned decisions: #05 done; #43 ready-for-agent depends 05,41; #40 remains market gate before C1 exit/expansion, #37/#55 unchanged. Next #43 private human approval boundary: service-only disabled by default, server-verifiable identity/scope and exact digest, one-time expiring challenge; deny forged/caller actor, wrong scope/digest, expiry/replay, no writes on denial. No public route, no invented human/receipt. Real human mechanism before enabling; actual target and disposable MySQL READ COMMITTED concurrency plus SQLite FK proof before enabled receipts/B. Test issuer only in isolated tests. No further fixture loop. See master prompt; earlier next goals historical.
 
+[Disabled private human approval primitive (#43)](evidence/private-human-approval-boundary.md) implements only an unbound process-local challenge validator with synthetic verifier tests, not a real authenticated human boundary or atomic receipt. Actual app SQLite foreign_keys=0 observed on disposable DB. #43 in-progress, dependencies unchanged. Next independently fix actual app SQLite FK enforcement under TDD and migrated/seeded runtime/reconnect/orphan rejection/legacy regressions; no new receipt/route/provider. Then real private interactive issuer and actual MySQL RC restricted graph proof before enabled receipt/admission/B1; #37/#40/#55 remain gates. No repeated normal/restart media fixture or speculative design loop.
+
 ## Execution queue — ordered by evidence, not ticket ID
 
 | Session goal | Existing ticket(s) | Acceptance / boundary |
