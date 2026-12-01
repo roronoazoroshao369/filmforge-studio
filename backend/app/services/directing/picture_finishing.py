@@ -147,7 +147,8 @@ def _derive(picture_manifest, picture, cues, font):
     width, height = picture.width, picture.height
     margins = (width//10, height//10, width//10, height//5 if height > width else height//10)
     return FinishingManifest(picture.manifest_sha256, picture.picture_sha256,
-                             sha256(font).hexdigest(), width, height, picture.frame_count, cues, audio, margins)
+                             sha256(font).hexdigest(), width, height, picture.frame_count, cues, audio, margins,
+                             font_size=_FONT_SIZE * (min(width, height)//180))
 
 
 async def _prepare(db, request, staged):
@@ -178,9 +179,10 @@ def _write_pcm(path, manifest):
 
 def _filters(manifest):
     bottom = manifest.safe_margins_px[3]
+    clearance = 3 * manifest.font_size // _FONT_SIZE
     return ','.join(
-        f"drawtext=fontfile=font.ttf:text={cue.text}:expansion=none:fontsize={_FONT_SIZE}:fontcolor=white:"
-        f"x=(w-tw)/2:y=h-{bottom}-th-3:enable='between(n,{cue.start_frame},{cue.end_frame-1})'"
+        f"drawtext=fontfile=font.ttf:text={cue.text}:expansion=none:fontsize={manifest.font_size}:fontcolor=white:"
+        f"x=(w-tw)/2:y=h-{bottom}-th-{clearance}:enable='between(n,{cue.start_frame},{cue.end_frame-1})'"
         for cue in manifest.cues) or 'null'
 
 

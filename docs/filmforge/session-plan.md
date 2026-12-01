@@ -51,6 +51,8 @@ Owner directed local live Studio verification rather than further isolated fixtu
 
 [Restricted local application picture-to-finishing (#42)](evidence/local-picture-finishing.md): actual fresh pinned picture + exact finishing manifest digest, verified H264/AAC masters for both low-resolution profiles, exact sample/frame/caption safe-area proof, read-only and temporary-only. Next genuine private owner issuer only with approved actual trust/enrollment; otherwise restricted #42 additive HD presets (720x1280/1280x720), preserve old profile/digest compatibility, scale caption policy, measure local encode envelope and verify actual decoded QC. No new approval, route, DB/storage writes, rights/provider/publication, #45/#46 gate waiver or further standalone fixture loops. See master prompt.
 
+[Restricted local HD profiles (#42)](evidence/local-picture-hd.md): additive 720x1280/1280x720, HD <=250 frames, exact native-HD picture and finishing proof, old v1 digests and low-res output bytes unchanged, scaled caption policy, measured simple local elapsed times. Next genuine private owner issuer only with approved actual trust/enrollment; otherwise one restricted #42 multi-shot finishing app slice (3–8 media segments, retain <=250 frames, deterministic cue/audio plan and two-media v1 compatibility, native-HD temporal/QC proof). No new approval, route, DB/storage writes, rights/provider/publication, #45/#46 gate waiver or fixture-only loop. See master prompt.
+
 ## Execution queue — ordered by evidence, not ticket ID
 
 | Session goal | Existing ticket(s) | Acceptance / boundary |

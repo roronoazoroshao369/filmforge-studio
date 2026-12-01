@@ -33,7 +33,9 @@ from app.services.studio.files import require_available_file
 _FRAME_MS = 40
 _MAX_FRAMES = 3000
 _MAX_BYTES = 32 * 1024 * 1024
-_PROFILES = {"portrait": (180, 320), "landscape": (320, 180)}
+_PROFILES = {"portrait": (180, 320), "landscape": (320, 180),
+             "portrait_hd": (720, 1280), "landscape_hd": (1280, 720)}
+_HD_MAX_FRAMES = 250
 _ID = TypeAdapter(Identity)
 
 
@@ -52,7 +54,7 @@ class PictureSelection:
     sequence_id: str
     cut_revision_id: str
     cut_version: int
-    profile: Literal["portrait", "landscape"]
+    profile: Literal["portrait", "landscape", "portrait_hd", "landscape_hd"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -216,7 +218,7 @@ async def _take_context(store, sequence, take_id):
     return take
 
 
-async def _segments(store, sequence, items, staged):
+async def _segments(store, sequence, items, staged, max_frames):
     cache = {}
     segments = []
     cursor = 0
@@ -225,7 +227,7 @@ async def _segments(store, sequence, items, staged):
         start, end, at = item.media_range.source_in_ms, item.media_range.source_out_ms, item.timeline_start_ms
         _require(not any(value % _FRAME_MS for value in (start, end, at)))
         start, end, at = (value // _FRAME_MS for value in (start, end, at))
-        _require(at >= cursor and at + end - start <= _MAX_FRAMES)
+        _require(at >= cursor and at + end - start <= max_frames)
         take = await _take_context(store, sequence, item.take_id)
         source = await _source(store.db, take.file_id, staged, cache)
         _require(end <= source.frame_count)
@@ -256,8 +258,9 @@ async def _resolve(db, selection, staged):
     refs = set(await db.scalars(select(CutTakeReference.take_id).where(
         CutTakeReference.revision_id == cut.id)))
     _require(refs == {item.take_id for item in items})
-    segments, count = await _segments(store, sequence, items, staged)
     width, height = _PROFILES[selection.profile]
+    max_frames = _HD_MAX_FRAMES if min(width, height) == 720 else _MAX_FRAMES
+    segments, count = await _segments(store, sequence, items, staged, max_frames)
     return PictureManifest(selection, sequence.chapter_id, sequence.version,
                            sha256(_canonical(cut.payload).encode()).hexdigest(),
                            width, height, count, segments)
