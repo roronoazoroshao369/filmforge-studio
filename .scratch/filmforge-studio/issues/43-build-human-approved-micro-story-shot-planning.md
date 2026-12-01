@@ -1,11 +1,11 @@
 # 43 — Build human-approved micro-story shot planning
 
-Status: needs-triage
+Status: ready-for-agent
 Progress: not-started
 Type: task
 Phase: C1
 Priority: P1
-Blocked by: 40,41
+Blocked by: 05,41
 Owner: unassigned
 Target: main
 
@@ -37,6 +37,8 @@ Thêm mẫu story beats/hook cho original short; từ một ý tưởng → shot
 - [ ] Owner sign-off for publications, creative positioning and spending.
 
 ## Comments
+- 2026-12-01 — [ADR 0015](../../../docs/development/adr/0015-filmforge-controlled-local-c1.md): owner authorized local engineering before C0; #40 technical predecessor replaced by #05, #41 retained. #40 actual market evidence/signoff remains C1 exit/expansion gate. Original acceptance unchanged. Next #43 private human approval boundary: service-only disabled by default, server-verifiable identity/scope and exact digest, one-time expiring challenge; deny forged/caller actor, wrong scope/digest, expiry/replay, no writes on denial. No public route, no invented human/receipt. Real human mechanism before enabling; actual target and disposable MySQL READ COMMITTED concurrency plus SQLite FK proof before enabled receipts/B. Test issuer only in isolated tests. No product implementation in this decision commit.
+
 - 2026-11-23 — New Creator-First backlog after owner chose personally owned channel monetization, not SaaS or customer production. **Planning only**; no work completed.
 
 - 2026-11-30 — S38 proposed [micro-story shot planning contract](../../../docs/filmforge/micro-story-shot-planning-contract.md), baseline b5482b78800bb00ee090b492aad40c93c65fd356. Source-grounded current canvas vs fixed-record plan, explicit private human approval, two illustrative synthetic story/shot examples, fail-closed admission, receipt/CAS and #44 reference mapping. No runtime behavior or acceptance test added, no owner signoff. Keep needs-triage/not-started and dependencies 40,41. Locate delivery via git log -1 -- docs/filmforge/micro-story-shot-planning-contract.md.

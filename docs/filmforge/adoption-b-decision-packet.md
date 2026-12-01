@@ -1,4 +1,6 @@
-# S37 — Adoption B decision packet (proposed; owner decision required)
+# S37 — Adoption B decision packet (historical proposal; design accepted 2026-12-01)
+
+**Current decision 2026-12-01:** [ADR 0015](../development/adr/0015-filmforge-controlled-local-c1.md). B1 and D2–D5 accepted. Not implemented; original proposal below historical where superseded.
 
 Baseline a7c9b982c27c13e4166aa43b8e4f8f705f66340e, 2026-11-30. Follow [S33 contract](current-canvas-adoption-contract.md) and [roadmap](roadmap.md). Scope: decision-ready design only; no accepted ADR, runtime writes, migrations, provider calls, Cut switch or UI. #46 remains blocked by 42,43,44; M0-05 and G0-55 unchanged. S34–36 are historical fixture evidence, not authority.
 

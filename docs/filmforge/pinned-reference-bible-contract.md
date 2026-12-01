@@ -1,5 +1,7 @@
 # S39 — Pinned character and world reference bible (#44)
 
+**Current decision 2026-12-01:** [ADR 0015](../development/adr/0015-filmforge-controlled-local-c1.md). S39 accepted, #37/#43 unchanged. Not implemented; original proposal below historical where superseded.
+
 Proposed C1 design, not an accepted ADR or implemented feature. Baseline f34eeea7119e841e6f2efce609cefed3fb51ea54 (S38), 2026-11-30. [Shot planning](micro-story-shot-planning-contract.md), [Adoption B](adoption-b-decision-packet.md), [roadmap](roadmap.md), [rights source register](policy-sources.md). #44 remains needs-triage/not-started, blocked by #37/#43. This does not complete the publishing policy audit, grant commercial rights, approve GO or authorize a provider.
 
 ## 1. Existing authority (baseline source)

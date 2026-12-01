@@ -1,5 +1,7 @@
 # S38 — Human-approved micro-story shot planning contract (#43)
 
+**Current decision 2026-12-01:** [ADR 0015](../development/adr/0015-filmforge-controlled-local-c1.md). S38 accepted, #43 technical dependencies 05,41; #40 remains market gate. Not implemented; original proposal below historical where superseded.
+
 Status: proposed design, not accepted ADR or implemented capability. Baseline b5482b78800bb00ee090b492aad40c93c65fd356 (S37), 2026-11-30. Scope: C1 owner-original shorts; dependencies #40/#41 unchanged (#40 not-started, #41 done). #44 depends on #37/#43; #46 depends on #42/#43/#44. No M0-05/G0-55, spend, creative or deployment approval. See [roadmap](roadmap.md), [S37](adoption-b-decision-packet.md) and [S33](current-canvas-adoption-contract.md).
 
 ## 1. Existing authority and missing connection

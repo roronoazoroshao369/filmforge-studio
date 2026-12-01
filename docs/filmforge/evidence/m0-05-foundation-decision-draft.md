@@ -1,4 +1,6 @@
-# M0-05 / FF-001 — Foundation decision packet (DRAFT, UNSIGNED)
+# M0-05 / FF-001 — Foundation decision packet (historical unsigned draft)
+
+**Superseded:** A approved 2026-12-01; [accepted ADR 0015](../../development/adr/0015-filmforge-controlled-local-c1.md). Original draft below historical.
 
 Date: 2026-11-25 (Asia/Ho_Chi_Minh). Reviewed baseline: `d193bd2d14a138cd9f8a717f16b34ac82b20c4a8`.
 **Decision status: NOT DECIDED. Owner signature absent.** This packet is not an accepted ADR, M0 GO, production approval or permission to start M1/G1. The final numbered ADR belongs in `docs/development/adr/` only after owner decision. [Ticket 05](../../../.scratch/filmforge-studio/issues/05-record-foundation-go-no-go-adr.md) remains ready-for-human / not-started.

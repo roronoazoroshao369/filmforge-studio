@@ -37,7 +37,7 @@
 
 | ADR | Decision | Current verdict |
 |---|---|---|
-| FF-001 | Fork Jellyfish over Toonflow/greenfield for M0 | Conditional, Go/No-Go after measured bootstrap |
+| FF-001 | Fork Jellyfish over Toonflow/greenfield for M0 | Accepted controlled-local GO, 2026-12-01; [ADR 0015](../development/adr/0015-filmforge-controlled-local-c1.md); no M1/G1 activation |
 | FF-002 | Modular monolith over microservices until measured need | Accepted planning principle |
 | FF-003 | Existing DB/TaskService over replacing with Redis/Celery on M0 | Accepted planning principle |
 | FF-004 | Blender/rig-first Xianxia; AI video as optional shot/VFX engine | Product strategy, evaluate in M3 |
