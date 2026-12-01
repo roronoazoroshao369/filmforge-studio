@@ -45,6 +45,8 @@ Owner directed local live Studio verification rather than further isolated fixtu
 
 [Worker planning context v2 (#43)](evidence/private-approval-worker-context.md): actual TaskWorker-generated static text and exact first apply receipt supported, v1 preserved, full hashes and SELECT-only; no human/rights/locking/receipt authority. Next genuine private issuer only if available with approved trust/enrollment; otherwise independently re-triage #42 and build typed read-only app picture manifest from confirmed legacy Cut/Take/FileItem and trusted local staged bytes, not another test-only fixture. No publication, new Cut authority, renderer yet, or gate waiver. See master prompt.
 
+[Typed local picture manifest (#42)](evidence/local-picture-manifest.md): application service, exact pinned legacy Cut/Take/output/file/usage and real decoded-frame probe, immutable deterministic manifest, restricted portrait/landscape 25fps. No renderer, approval or new authority. Next genuine private issuer only if available and approved/enrolled; otherwise bounded #42 app renderer consuming fresh resolved manifest, trusted staged bytes, temp-only picture and output digest/probe, actual temporal marker tests; no route/DB/storage writes or gate waiver. See master prompt.
+
 ## Execution queue — ordered by evidence, not ticket ID
 
 | Session goal | Existing ticket(s) | Acceptance / boundary |
