@@ -53,6 +53,10 @@ Owner directed local live Studio verification rather than further isolated fixtu
 
 [Restricted local HD profiles (#42)](evidence/local-picture-hd.md): additive 720x1280/1280x720, HD <=250 frames, exact native-HD picture and finishing proof, old v1 digests and low-res output bytes unchanged, scaled caption policy, measured simple local elapsed times. Next genuine private owner issuer only with approved actual trust/enrollment; otherwise one restricted #42 multi-shot finishing app slice (3–8 media segments, retain <=250 frames, deterministic cue/audio plan and two-media v1 compatibility, native-HD temporal/QC proof). No new approval, route, DB/storage writes, rights/provider/publication, #45/#46 gate waiver or fixture-only loop. See master prompt.
 
+## Owner-visible product priority — 2026-12-01
+
+Owner reports DEMO-only and poor UI/UX; switch from isolated backend expansion to actual product slices. [P0 private actual Studio](evidence/local-owner-studio.md) verified local built frontend/FastAPI/SQLite, real project/chapter and scene/canvas, root no redirect. Public remote access still blocked 530, no exposed mutable backend. Next P1 bounded FilmForge App Shell/brand and production home using real project/scene/canvas state; review UI/UX standards, screenshot desktop/mobile, TDD, existing routes/locale preserved and live rebuild. P2 workflow navigation, P3 storyboard/shot management, P4 timeline/inspector, P5 HD export integration only with applicable authority and rights gates; then C1 end-to-end. Audit upstream before major rewrites. Prefer existing real functionality over decorative mockups or further isolated backend fixtures. See [runbook](live-preview-runbook.md); preserve owner QA data/last-known-good. No milestone or dependency waiver.
+
 ## Execution queue — ordered by evidence, not ticket ID
 
 | Session goal | Existing ticket(s) | Acceptance / boundary |

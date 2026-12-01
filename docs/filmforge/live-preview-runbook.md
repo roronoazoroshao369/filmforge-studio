@@ -1,43 +1,60 @@
 # Shared live QA — FilmForgeStudio MCP
 
-Owner directive 2026-12-01: after each code slice passes its required tests, rebuild/reload the affected runtime, live-test the new version, report the actual URL, artifact identity, scope and blockers. Do not serve failing or unreviewed changes as an accepted preview. Keep prior builds and owner test data; no automatic updates outside an active agent session. A backend-only unbound service is not exposed by a frontend rebuild; test its actual application integration and report the missing UI/API.
+Owner directives 2026-12-01: use actual Studio to test new code together; rebuild/reload affected runtime after GREEN, live-test correct build, verify identity/hash and report URL + scope. No default DEMO for private owner QA. Keep old build and owner QA database; no untested deploy, automatic outside-session work, worker/provider, private/production data. No new ingress/tunnel/DNS/host. Public preview remains read-only isolated fixture with protected API403, never expose this mutable local backend.
 
-## Current evidence (2026-12-01)
+## Current actual private Studio
 
-- Workspace /home/mussa/Desktop/filmforge-studio/repo. Baseline ed89f25a4aeec9d0f80c3caf66beb58f361ee5be plus the tested HD slice. No frontend source changes. Node 24.22.3, corepack pnpm 9.15.9 from front/; existing locked dependencies. Root corepack default unexpectedly fetched pnpm 12.23.0, not used to build.
-- TypeScript + Vite build exit 0, proc_a190293d, .git/filmforge-s01/owner-live-preview-PweMws/build.log. Existing CSS and large-chunk warnings. Fresh dist in that run directory, prior front/dist preserved.
-- Local DEMO http://127.0.0.1:18889/demo, proc_7c3c2419, verify liveness before reuse. Loopback only, read-only synthetic demo, no backend or worker, not a full Studio. Root 302 to /demo; demo 200 text/html; local protected API 403; MP4 200 video/mp4, PNG 200 image/png. HTTP asset hashes equal build: JS 978b6a970459d281f705cc50cdcf5cf865bdcdbec5b31052bd4e8a8b6d835428, CSS e856864e13c072eca4fefc4381113a3bf19f82be3735fd408b2f089896ce3cf7, MP4 c88c98e6c0a41956fd76416a52786b36da5f86cb0c4716e02082f2794443c149, PNG da065e2fedac0239495d616d54ba422b9400e10ed1fa9342caf380befed07718.
-- Existing browser suite against actual served build exit 0, proc_cd4d7eab: desktop/mobile, media playback, missing project/media error, zero forbidden requests/page errors/overflow. Local screenshot/logs in run directory; no owner visual signoff.
-- Public existing https://filmforge-preview.musashishao.tech/ and /api/v1/studio/projects 530; root body Cloudflare error 1033. Historical filmforge-preview-frontend.service and filmforge-preview-tunnel.service not-found; no matching registered units observed. Public origin/service identity not verified, public 403 unverified. Port 18090 is another service; do not alter it. No new host/tunnel/DNS/ingress, paid provider, private data or production changes.
+[Evidence](evidence/local-owner-studio.md). Run .git/filmforge-s01/owner-studio-Uu3xN7, pointer .git/filmforge-s01/owner-studio-path. Frontend http://127.0.0.1:18889/ (proc_574fc3b7), backend 127.0.0.1:18890 (proc_74aca861), reverify liveness after MCP reconnect. Root 200 no redirect, actual UI project/chapter write to isolated migrated SQLite, scene/canvas real API; browser exit0 desktop/mobile, 45 desktop API responses, no page errors, integrity OK and zero tasks. JS/CSS served exact hashes. Limited read/manual creation only. /demo available explicitly. Provider/admin/task mutations denied at gateway. Local host only; not authentication, not owner remote access. Backend direct loopback unprotected: never expose it. No worker/storage/live generation/HD UI. Original demo-only service is historical (was 302 root to demo), not to be restarted as owner Studio. Public existing https://filmforge-preview.musashishao.tech/ 530/Cloudflare1033, protected403 unverified; no verified origin/service.
 
-## Rebuild and smoke
+## Initial private QA setup (fresh isolated DB only)
 
-From repo root, verify Git, environment file absence, port ownership, locked toolchain, no unrelated changes. Do not reuse a production database. Use a fresh run directory; stop only the previously verified owned preview process when switching. Example build:
+From verified repo root /home/mussa/Desktop/filmforge-studio/repo. Ensure no real .env or override in root/backend/front, check port ownership, frozen cache and clean source. Do not reuse production DB. Stop only previously verified owned processes, not unrelated service port18090. Keep last-known-good build.
 
 ```sh
 ROOT="$PWD"
 CACHE="$ROOT/.git/filmforge-s01"
-RUN=$(mktemp -d "$CACHE/owner-live-preview-XXXXXX")
-export PATH="$CACHE/node-v24.22.3-linux-x64/bin:$PATH"
-export COREPACK_ENABLE_NETWORK=0
-cd front
-corepack pnpm --version # must be 9.15.9
-corepack pnpm exec tsc && corepack pnpm exec vite build --outDir "$RUN/dist"
+RUN=$(mktemp -d "$CACHE/owner-studio-XXXXXX")
+printf '%s\n' "$RUN" > "$CACHE/owner-studio-path"
+(
+  cd backend
+  env -i HOME="$CACHE/test-home" PATH=/usr/bin:/bin DATABASE_URL="sqlite+aiosqlite:///$RUN/studio.sqlite" AWS_EC2_METADATA_DISABLED=true PYTHONDONTWRITEBYTECODE=1 "$CACHE/venv/bin/python" -m app.scripts.migrate_database &&
+  env -i HOME="$CACHE/test-home" PATH=/usr/bin:/bin DATABASE_URL="sqlite+aiosqlite:///$RUN/studio.sqlite" AWS_EC2_METADATA_DISABLED=true PYTHONDONTWRITEBYTECODE=1 "$CACHE/venv/bin/python" -m app.scripts.seed_system_data
+)
+(
+  cd front
+  env -i HOME="$HOME" PATH="$CACHE/node-v24.22.3-linux-x64/bin:/usr/bin:/bin" COREPACK_ENABLE_NETWORK=0 VITE_BACKEND_URL="" corepack pnpm exec tsc &&
+  env -i HOME="$HOME" PATH="$CACHE/node-v24.22.3-linux-x64/bin:/usr/bin:/bin" COREPACK_ENABLE_NETWORK=0 VITE_BACKEND_URL="" corepack pnpm exec vite build --outDir "$RUN/dist"
+)
 ```
 
-Serve the new dist only after exit 0. Use FilmForgeStudio process_start from front with RUN exported and the following Vite preview middleware, only on verified free loopback port 18889; no API proxy, no public exposure. Keep previous dist for rollback. Do not start a second listener or kill unrelated services.
-
-```js
-import {preview} from 'vite';
-const server=await preview({root:process.cwd(),build:{outDir:process.env.RUN+'/dist'},preview:{host:'127.0.0.1',port:18889,strictPort:true,open:false},plugins:[{name:'owner-demo-only',configurePreviewServer(s){s.middlewares.use((req,res,next)=>{const p=new URL(req.url,'http://127.0.0.1:18889').pathname;if(!['GET','HEAD'].includes(req.method)||p==='/api'||p.startsWith('/api/')){res.statusCode=403;res.end('Forbidden');return;}if(p==='/'){res.statusCode=302;res.setHeader('Location','/demo');res.end();return;}if(p==='/demo'||p.startsWith('/demo/')||p.startsWith('/assets/')||p.startsWith('/demo-media/')||p==='/env.js'||p==='/logo.svg'){next();return;}res.statusCode=404;res.end('Demo only');});}}]});
-console.log('READY http://127.0.0.1:18889/demo');
-process.on('SIGTERM',()=>server.httpServer.close(()=>process.exit(0)));
-```
-
-Run Node with --input-type=module via stdin; preserve process ID. Verify HTTP status/MIME and compare served JS/CSS/MP4/PNG SHA256 to fresh dist. Then from front/:
+Run two MCP process_start commands with explicit repo cwd, after build and migration exit0. Backend:
 
 ```sh
-FILMFORGE_DEMO_ORIGIN=http://127.0.0.1:18889 JELLYFISH_BROWSER_OUTPUT="$RUN/browser" node tests/filmforgeDemo.browser.mjs
+cd /home/mussa/Desktop/filmforge-studio/repo
+CACHE="$PWD/.git/filmforge-s01"
+RUN=$(cat "$CACHE/owner-studio-path")
+cd backend
+exec env -i HOME="$CACHE/test-home" PATH="$CACHE/ffmpeg-n8.1-latest-linux64-gpl-8.1/bin:/usr/bin:/bin" DATABASE_URL="sqlite+aiosqlite:///$RUN/studio.sqlite" CORS_ORIGINS="http://127.0.0.1:18889,http://localhost:18889" AWS_EC2_METADATA_DISABLED=true PYTHONDONTWRITEBYTECODE=1 "$CACHE/venv/bin/python" -m uvicorn app.main:app --host 127.0.0.1 --port 18890
 ```
 
-For actual backend UI/API tests, use fresh migrated/seeded isolated runtime documented in [SQLite compatibility](evidence/local-runtime-sqlite-compatibility.md) and [Canvas worker](evidence/local-runtime-canvas-worker.md). Keep provider/storage boundary doubles and no real provider; local-user is not production authentication. Never expose admin or isolated mutable backend publicly. Public recovery is prioritized when the existing authorized origin/service is verifiable; deploy only through that existing approved path and verify public 200, MIME, exact hashes, same browser suite and protected 403. No changes to ingress or credentials as a workaround. If blocked, report actual local scope and public blocker; continue one authorized product slice per session.
+Frontend:
+
+```sh
+cd /home/mussa/Desktop/filmforge-studio/repo
+CACHE="$PWD/.git/filmforge-s01"
+RUN=$(cat "$CACHE/owner-studio-path")
+export RUN
+exec "$CACHE/node-v24.22.3-linux-x64/bin/node" front/scripts/filmforge-local-studio.mjs
+```
+
+Gateway [policy](../../front/scripts/filmforge-local-studio-policy.mjs) tested by root Node suite. No auth, no tunnel; do not use as public ingress. Check both listener owners and HTTP; /, /projects 200 HTML, /health and project API200 JSON, provider/admin/task POST403, wrong host/foreign origin403. Compare served JS/CSS hashes to actual build. For fresh disposable run only, browser smoke from front/:
+
+```sh
+RUN="$RUN" "$CACHE/node-v24.22.3-linux-x64/bin/node" --input-type=module < ../docs/filmforge/evidence/local-owner-studio-browser.mjs
+```
+
+## Future rebuild/reload
+
+Use existing verified QA database; never migrate/seed/reset it blindly. For new frontend code build to a separate dist-next directory in same run; after test green stop only verified preview process, rename dist to unique backup and dist-next to dist, restart, verify HTTP/hash and relevant live browser. Keep backup, restore if smoke fails. Rebuild only affected runtime; backend-only change restart verified backend after compatibility/DB backup checks, actual relevant live integration. For repeat write-heavy regression use separate fresh isolated run and controlled downtime or separately verified isolated ports (do not collide with owner instance). Do not claim new service is wired into UI when unbound.
+
+Public recovery only through verified existing authorized origin/service, protected API403; do not route this mutable runtime publicly. Private remote owner access needs actual authenticated/trusted transport evidence and authorization, not just a loopback address. If blocked report explicitly, continue one product-critical owner-visible slice with local live test. For historical read-only demo evidence see #68 ticket and prior handoff. No paid calls/production data.
