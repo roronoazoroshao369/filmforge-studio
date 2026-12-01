@@ -47,6 +47,8 @@ Owner directed local live Studio verification rather than further isolated fixtu
 
 [Typed local picture manifest (#42)](evidence/local-picture-manifest.md): application service, exact pinned legacy Cut/Take/output/file/usage and real decoded-frame probe, immutable deterministic manifest, restricted portrait/landscape 25fps. No renderer, approval or new authority. Next genuine private issuer only if available and approved/enrolled; otherwise bounded #42 app renderer consuming fresh resolved manifest, trusted staged bytes, temp-only picture and output digest/probe, actual temporal marker tests; no route/DB/storage writes or gate waiver. See master prompt.
 
+[Restricted local picture renderer (#42)](evidence/local-picture-renderer.md): application service, exact fresh pinned manifest/digest, private staging and verified H264 picture-only bytes with immutable digest binding; both low-resolution profiles, exact 50-frame timing and marker proof, SELECT-only and no public route/DB/storage write. Next genuine private issuer only with actual approved enrollment; otherwise one #42 restricted local application finishing slice from internally fresh-rendered picture, exact typed synthetic cue/audio digest, actual AAC and caption safe-area QC. No general untrusted-media input, creative approval, provider spend, #45/#46 waiver or fixture-only loop. See master prompt.
+
 ## Execution queue — ordered by evidence, not ticket ID
 
 | Session goal | Existing ticket(s) | Acceptance / boundary |
