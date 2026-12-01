@@ -10,6 +10,7 @@ verified shared locking protocol.
 from dataclasses import dataclass
 from hashlib import sha256
 import json
+import re
 
 from fastapi import HTTPException
 from pydantic import Field
@@ -19,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.contracts.directing.common import Contract, Identity, Source
 from app.core.contracts.directing.design import SceneDesign
 from app.core.contracts.directing.production import ProductionPlan
+from app.core.contracts.directing.scene_storyboard import StoryboardReviewReport
 from app.core.contracts.directing.workspace import ChapterSequences
 from app.models.directing import DirectingRevision, DivisionHead, DivisionVersion, Sequence
 from app.models.generation_canvas import CanvasSaveReceipt, GenerationCanvas
@@ -28,7 +30,9 @@ from app.models.task import Task, TaskInput
 from app.schemas.generation_canvas import CanvasDocument, CreativeBasisCard, ShotDesignCard, VideoModelCard
 from app.services.directing.shooting_explanations import scene_shooting_notes
 from app.services.directing.store import DirectingStore
+from app.services.directing.storyboard_prompt import input_identity, writing_inputs
 from app.services.directing.workspace import WorkspaceService
+from app.services.generation_canvas.document_save import fixed_source_state
 from app.services.generation_canvas.graph import validate_graph
 from app.services.generation_canvas.store import CanvasStore
 
@@ -188,6 +192,19 @@ async def _storyboard_context(db, canvas, document, sequence, version):
         Task.result["review_state"].as_string().label("review"),
         Task.result["document"].label("candidate"),
         Task.result["base_revision"].as_integer().label("base_revision"),
+        Task.result["review"].label("report"),
+        Task.result["prompt_state"].as_string().label("prompt_state"),
+        Task.result["prompt_inputs"].label("prompt_inputs"),
+        Task.result["prompt_repair"].label("prompt_repair"),
+        Task.result["review_repair"].label("review_repair"),
+        Task.result["repair_details"].label("repair_details"),
+        Task.result["structure_history"].label("structure_history"),
+        Task.input_snapshot["baseline"].label("baseline"),
+        Task.input_snapshot["storyboard_request"].label("request"),
+        Task.input_snapshot["reextract_canvas_id"].as_string().label("reextract"),
+        Task.input_snapshot["review_retry_from"].as_string().label("review_retry"),
+        Task.retry_of_task_id,
+
     ).where(Task.id == story.task_id, Task.kind == "directing_storyboard",
             Task.status == "succeeded", Task.project_id == canvas.project_id,
             Task.target_type == "directing_sequence", Task.target_id == sequence.id))).first()
@@ -202,8 +219,14 @@ async def _storyboard_context(db, canvas, document, sequence, version):
     _require(args.get("source_explanations") == [] and args.get("shooting_notes") == [])
     _require(not await db.scalar(select(TaskInput.file_id).where(TaskInput.task_id == story.task_id).limit(1)))
     receipt = await _fresh(db, CanvasSaveReceipt, (canvas.id, "storyboard:" + story.task_id))
-    _validate_initial_application(row, receipt, canvas, story)
-    return story, receipt
+    if (receipt.response.get("scene_canvas") is not None or row.prompt_state is not None
+            or row.prompt_inputs or any(isinstance(card, VideoModelCard) and card.generated_prompt
+                                       for card in document.cards)):
+        worker = _worker_application(row, receipt, canvas, document)
+    else:
+        _validate_initial_application(row, receipt, canvas, story)
+        worker = None
+    return story, receipt, worker
 
 
 def _validate_initial_application(row, receipt, canvas, story):
@@ -213,6 +236,7 @@ def _validate_initial_application(row, receipt, canvas, story):
     _require(candidate.id == canvas.id and candidate.project_id == canvas.project_id)
     _require(candidate.storyboard is not None and candidate.storyboard.task_id == story.task_id)
     _require(candidate.storyboard.source_version == story.source_version)
+    _require(not any(isinstance(card, VideoModelCard) and card.generated_prompt for card in candidate.cards))
     command = {"expected_revision": 0, "document": row.candidate}
     _require(receipt.request_hash == CanvasStore.command_digest(command))
     _require(receipt.response.get("request_id") == receipt.request_id)
@@ -221,6 +245,83 @@ def _validate_initial_application(row, receipt, canvas, story):
     _require(isinstance(revision, int) and not isinstance(revision, bool))
     _require(revision == 1 and revision <= canvas.revision)
 
+
+
+def _worker_application(row, receipt, canvas, document):
+    """Support only an untouched, first worker candidate and exact apply receipt.
+
+    The existing ordinary-save branch remains separate. The actual application
+    command hashes confirmation choices, not the candidate document.
+    """
+    _require(row.base_revision == 0 and canvas.revision == 1)
+    _require(row.prompt_state == "complete" and isinstance(row.prompt_inputs, dict))
+    _require(StoryboardReviewReport.model_validate(row.report).state == "passed")
+    _require(not row.retry_of_task_id and not row.reextract and not row.review_retry)
+    _require(not row.prompt_repair and not row.review_repair and not row.repair_details)
+    _require(not row.structure_history and not row.run_args.get("structure_resume"))
+    _require(not row.run_args.get("correction_notes") and isinstance(row.request, dict))
+    _require(row.request.get("production_model_id") == row.run_args.get("production_model_id"))
+    _require(row.request.get("mode") == row.run_args.get("mode"))
+    _require(row.candidate == canvas.document)
+    _require(receipt.request_hash == CanvasStore.command_digest(
+        {"expected_revision": 0, "overwrite_card_ids": []}))
+    response = receipt.response
+    _require(response.get("request_id") == "storyboard:" + row.id)
+    _require(response.get("canvas_id") == canvas.id and response.get("revision") == 1)
+    _require(not response.get("review_history"))
+    applied = response["scene_canvas"]
+    _require(applied["id"] == canvas.id and applied["project_id"] == canvas.project_id)
+    _require(applied["revision"] == 1 and applied["document"] == row.candidate)
+    _require(applied["source_changed"] is False)
+    _require(applied["scene"] == _worker_scene_scope(row, canvas))
+    _validate_worker_baseline(row, canvas, document, response["source_history"])
+    inputs = _worker_prompt_inputs(row, document)
+    return {"candidate_sha256": _digest(row.candidate), "application_sha256": _digest(response),
+            "prompt_inputs": inputs, "review_sha256": _digest(row.report)}
+
+
+def _worker_scene_scope(row, canvas):
+    return {"chapter_id": row.chapter_id, "sequence_id": canvas.sequence_id, "is_current": True}
+
+
+def _validate_worker_baseline(row, canvas, document, history):
+    baseline = row.baseline
+    _require(baseline["id"] == canvas.id and baseline["project_id"] == canvas.project_id)
+    _require(baseline["revision"] == 0 and baseline["source_changed"] is False)
+    _require(baseline["scene"] == _worker_scene_scope(row, canvas))
+    previous = CanvasDocument.model_validate(baseline["document"])
+    _require(previous.id == canvas.id and previous.project_id == canvas.project_id)
+    _require(previous.storyboard is None and len(previous.cards) == 1 and not previous.edges)
+    _require(not previous.archived_sources and not previous.groups)
+    sources = fixed_source_state(document)
+    _require(fixed_source_state(previous) == sources)
+    _require(history == {"before": {"sources": sources, "task_id": None},
+                         "after": {"sources": sources, "task_id": row.id}})
+
+
+def _worker_prompt_inputs(row, document):
+    """Recompute writer identity and separately hash all attached content."""
+    models = [card for card in document.cards if isinstance(card, VideoModelCard)]
+    _require(models and set(row.prompt_inputs) == {card.id for card in models})
+    evidence = {}
+    for card in models:
+        _require(card.model_id == row.run_args.get("production_model_id"))
+        generated = card.generated_prompt
+        _require(generated is not None and not generated.edit_confirmed)
+        inputs = writing_inputs(document, card, row.run_args)
+        _require(len(inputs["designs"]) == 1 and not inputs["references"])
+        source = inputs["designs"][0]
+        _require(source["card"]["type"] == "direction.shot" and len(generated.designs) == 1)
+        placement = generated.designs[0]
+        _require(placement.card_id == source["card"]["id"])
+        _require(placement.placement in ("body", "before", "after"))
+        _require(card.prompt.segments and all(segment.kind == "text" for segment in card.prompt.segments))
+        _require(any(segment.text.strip() for segment in card.prompt.segments))
+        _require(not any(re.search(r"(?<!\\)@", segment.text) for segment in card.prompt.segments))
+        identity = input_identity(inputs, generated.model_dump(mode="json"))
+        _require(row.prompt_inputs[card.id] == identity)
+        evidence[card.id] = {"writer_identity": identity, "full_inputs_sha256": _digest(inputs)}
+    return evidence
 
 
 def _source_indices(document, cards, sequence, version):
@@ -259,7 +360,7 @@ def _static_cards(document, shot_card, model):
     _require(not shot_card.input_bindings and not shot_card.examples)
     _require(all(field.document is None for field in (
         shot_card.narrative_role, shot_card.visible_result, shot_card.estimated_duration)))
-    _require(not model.detached_results and not model.design_media_uses and model.generated_prompt is None)
+    _require(not model.detached_results and not model.design_media_uses)
     _require(all(segment.kind == "text" for segment in model.prompt.segments))
     _require(len(model.input_bindings) == 1)
     binding = model.input_bindings[0]
@@ -330,7 +431,7 @@ async def _resolve(db, selection):
     document = CanvasDocument.model_validate(canvas.document)
     _require(document.id == canvas.id and document.project_id == chapter.project_id)
     cards = _fixed_canvas_source(document, sequence, version)
-    story, receipt = await _storyboard_context(db, canvas, document, sequence, version)
+    story, receipt, worker = await _storyboard_context(db, canvas, document, sequence, version)
     _source_indices(document, cards, sequence, version)
     await _mapping_context(db, selection, document, cards, design, plan)
     manifest = {
@@ -345,6 +446,9 @@ async def _resolve(db, selection):
         "design": _revision_projection(design_row), "plan": _revision_projection(plan_row),
         "mappings": [mapping.model_dump() for mapping in selection.mappings],
     }
+    if worker is not None:
+        manifest["schema"] = "filmforge.plan-context.v2"
+        manifest["worker_evidence"] = worker
     canonical = _canonical(manifest)
     return PlanningContext(canonical, sha256(canonical.encode()).hexdigest())
 
