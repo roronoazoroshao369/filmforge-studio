@@ -35,6 +35,7 @@ try {
     await context.addInitScript(() => { window.__ENV = { BACKEND_URL: window.location.origin } })
     const page = await context.newPage()
     page.setDefaultTimeout(5000)
+  page.setDefaultNavigationTimeout(20000) // Cold Vite graph must load before acceptance assertions.
     const canvas = await request(base, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: '基础文本视觉验证' }) })
     await request(`${base}/${canvas.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ request_id: 'seed', expected_revision: 0, document: { ...canvas.document, cards: [{ id: 'text', type: 'content.text', text: sample }], edges: [] } }) })
     const url = `http://127.0.0.1:4456/canvases/${canvas.id}`

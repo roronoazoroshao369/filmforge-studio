@@ -40,6 +40,7 @@ try {
   browser = await chromium.launch({ headless: true, channel: process.env.PLAYWRIGHT_CHANNEL })
   const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1440, height: 900 } })
   page.setDefaultTimeout(5000)
+  page.setDefaultNavigationTimeout(20000) // Cold Vite graph must load before acceptance assertions.
   const pageErrors = []
   page.on('pageerror', error => pageErrors.push(error.message))
   await page.addInitScript(() => { window.__ENV = { BACKEND_URL: location.origin } })
