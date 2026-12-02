@@ -48,7 +48,7 @@ try {
     await page.screenshot({ path: `${output}/${width}-navigation-focus.png`, animations: 'disabled' })
     await page.keyboard.press('Enter')
     await page.waitForURL('**/projects')
-    await page.getByRole('link', { name: 'Jellyfish 首页' }).click()
+    await page.getByRole('link', { name: 'FilmForge Studio 首页' }).click()
     await page.waitForURL('http://127.0.0.1:4185/')
     await page.goBack()
     await page.waitForURL('**/projects')

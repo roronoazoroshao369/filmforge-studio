@@ -1,8 +1,8 @@
 {
-  "title": "Jellyfish",
+  "title": "FilmForge Studio",
   "subtitle": "Không gian sáng tạo phim ngắn bằng AI",
-  "welcome": "Chào mừng đến với Jellyfish",
-  "brandHome": "Trang chủ Jellyfish",
+  "welcome": "Chào mừng đến với FilmForge Studio",
+  "brandHome": "Trang chủ FilmForge Studio",
   "accountMenu": "Tài khoản và ngôn ngữ",
   "languageMenu": "Ngôn ngữ",
   "primaryNavigation": "Điều hướng chính",
@@ -34,5 +34,9 @@
     "zh": "简体中文",
     "en": "English",
     "vi": "Tiếng Việt"
+  },
+  "productionHome": {
+    "title": "Trang sản xuất",
+    "assets": "Thư viện tài sản"
   }
 }

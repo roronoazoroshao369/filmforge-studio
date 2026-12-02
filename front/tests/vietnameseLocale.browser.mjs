@@ -52,20 +52,28 @@ try {
   assert.equal(await page.locator('html').getAttribute('lang'), 'zh-CN')
 
   await chooseLanguage(page, '用户与语言设置', 'Tiếng Việt', 'vi-VN')
-  await page.getByRole('heading', { name: 'Tổng quan công việc' }).waitFor()
+  await page.getByRole('heading', { name: 'Trang sản xuất' }).waitFor()
   await page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('link', { name: 'Dự án' }).waitFor()
   await page.getByText(userCanvasName, { exact: true }).waitFor()
   assert.equal(await page.evaluate(() => localStorage.getItem('jellyfish_language')), 'vi-VN')
 
   await chooseLanguage(page, 'Tài khoản và ngôn ngữ', 'English', 'en-US')
-  await page.getByRole('heading', { name: 'Work overview' }).waitFor()
+  await page.getByRole('heading', { name: 'Production home' }).waitFor()
   await chooseLanguage(page, 'User and language settings', 'Tiếng Việt', 'vi-VN')
-  await page.getByRole('heading', { name: 'Tổng quan công việc' }).waitFor()
+  await page.getByRole('heading', { name: 'Trang sản xuất' }).waitFor()
   await page.reload()
-  await page.getByRole('heading', { name: 'Tổng quan công việc' }).waitFor()
+  await page.getByRole('heading', { name: 'Trang sản xuất' }).waitFor()
   assert.equal(await page.locator('html').getAttribute('lang'), 'vi-VN')
   assert.equal(await page.getByText(userCanvasName, { exact: true }).innerText(), userCanvasName)
   await page.screenshot({ path: join(output, 'home-vi-1366x768.png'), fullPage: true })
+  await page.setViewportSize({ width: 768, height: 812 })
+  assert.ok(await page.evaluate(() => {
+    const brand = document.querySelector('.app-brand').getBoundingClientRect()
+    const nav = document.querySelector('.app-primary-navigation').getBoundingClientRect()
+    const actions = document.querySelector('.app-global-actions').getBoundingClientRect()
+    return brand.right <= nav.left + 1 && nav.right <= actions.left + 1
+  }), 'Vietnamese labels must not overlap shell actions at the tablet breakpoint')
+  await page.setViewportSize({ width: 1366, height: 768 })
 
   await page.getByRole('button', { name: 'Trung tâm tác vụ' }).click()
   const drawer = page.getByRole('dialog', { name: 'Trung tâm tác vụ' })
@@ -91,7 +99,7 @@ try {
   await page.getByRole('button', { name: 'Về trang chủ' }).click()
 
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.getByRole('heading', { name: 'Tổng quan công việc' }).waitFor()
+  await page.getByRole('heading', { name: 'Trang sản xuất' }).waitFor()
   await page.screenshot({ path: join(output, 'home-vi-390x844.png'), fullPage: true })
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2), '390px viewport must not overflow')
   const account = page.getByRole('button', { name: 'Tài khoản và ngôn ngữ' })
@@ -99,7 +107,7 @@ try {
   await page.getByRole('menuitem', { name: '简体中文', exact: true }).press('Enter')
   await page.getByRole('heading', { name: '工作概览' }).waitFor()
   await chooseLanguage(page, '用户与语言设置', 'Tiếng Việt', 'vi-VN')
-  await page.getByRole('heading', { name: 'Tổng quan công việc' }).waitFor()
+  await page.getByRole('heading', { name: 'Trang sản xuất' }).waitFor()
   await context.close()
 
   const invalid = await browser.newContext()
@@ -125,7 +133,7 @@ try {
   await deniedPage.goto(origin)
   await deniedPage.getByRole('heading', { name: '工作概览' }).waitFor()
   await chooseLanguage(deniedPage, '用户与语言设置', 'Tiếng Việt', 'vi-VN')
-  await deniedPage.getByRole('heading', { name: 'Tổng quan công việc' }).waitFor()
+  await deniedPage.getByRole('heading', { name: 'Trang sản xuất' }).waitFor()
   await denied.close()
 
   console.log('Three languages, persistence, invalid/blocked storage, user content, Ant Design, keyboard and 1366/390 screenshots verified (mock API).')

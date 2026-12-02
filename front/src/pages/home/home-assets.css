@@ -1,4 +1,4 @@
-.home-recent-assets { --home-inline-asset-image-height: 112px; flex: none; margin-top: clamp(12px, 2.3dvh, 24px); }
+.home-recent-assets { --home-inline-asset-image-height: 112px; flex: none; margin-top: 12px; }
 .home-assets-heading { gap: 8px; }
 .home-assets-library { margin-inline-start: auto; }
 .home-assets-heading .home-assets-open,

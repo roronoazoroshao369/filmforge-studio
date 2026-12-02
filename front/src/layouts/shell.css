@@ -39,7 +39,7 @@
   align-items: center;
   padding-inline: var(--app-page-gutter);
 }
-.app-brand { display: inline-flex; align-items: center; justify-self: start; gap: 8px; color: var(--app-text); font-size: 20px; line-height: 28px; font-weight: 700; white-space: nowrap; }
+.app-brand { display: inline-flex; align-items: center; justify-self: start; gap: 6px; color: var(--app-text); font-size: 16px; line-height: 28px; font-weight: 700; white-space: nowrap; }
 .app-brand:hover { color: var(--app-accent); }
 .app-brand img { width: 32px; height: 32px; flex-shrink: 0; object-fit: contain; }
 .app-primary-navigation { display: flex; align-items: center; justify-content: center; gap: 8px; }
@@ -74,9 +74,15 @@
 .app-task-count { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 4px; color: #1677ff; background: #eaf3ff; font-size: 12px; }
 .app-task-drawer .ant-segmented-group { flex-wrap: wrap; }
 
+@media (768px <= width < 1024px) {
+  .app-nav-link { min-width: 0; padding-inline: 6px; font-size: 13px; }
+  .app-primary-navigation { gap: 4px; }
+  .app-brand { font-size: 14px; }
+}
+
 @media (max-width: 767px) {
   .app-shell { --app-page-gutter: 16px; }
-  .app-brand { font-size: 18px; }
+  .app-brand { font-size: 15px; }
   .app-topbar { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: var(--app-header-height) 44px; }
   .app-primary-navigation { grid-row: 2; grid-column: 1 / -1; }
   .app-nav-link { min-width: 0; min-height: 36px; padding-inline: clamp(4px, 3vw, 16px); }

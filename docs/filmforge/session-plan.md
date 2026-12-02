@@ -88,3 +88,7 @@ S labels are scheduling suggestions, not new tracker tickets or claims of comple
 ## Review focus
 
 Dirty/diverged main: preserve user commits. Stale handoff: verify against source. Dependency cycle/missing ticket: audit fails rather than hiding it. Equal locale values: not automatically missing or translated. Public preview with API forbidden: label fixture and retain admin denial. Failed tests: do not call green. No credentials or GPU: use synthetic local pipeline, no false live-provider claims.
+
+
+## P1 checkpoint — 2026-12-02
+[Owner-visible production home evidence](evidence/p1-production-home.md): actual brand/strip and link entry points in same-origin local QA, existing project/asset/canvas data and legacy functionality; no backend authority changes. Local MCP is the live testing/development environment, public preview not a prerequisite. Verify review/PR/CI/main before marking the slice integrated. After delivery, P2 bounded production workflow navigation: actual project/chapter/scene state and existing valid next actions; preserve data and task semantics. P3 storyboard/shot management, P4 timeline/preview/inspector, P5 HD integration remain separate slices under rights/approval gates. C1 exit requires actual distinct approved original shorts; no synthetic-only acceptance. Current delivery rule: temporary branch from latest main, PR/required CI/review, merge and cleanup only when safe.

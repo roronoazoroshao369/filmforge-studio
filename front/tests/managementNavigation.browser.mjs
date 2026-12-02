@@ -27,6 +27,7 @@ try {
   browser = await chromium.launch({ headless: true, channel: process.env.PLAYWRIGHT_CHANNEL })
   const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1440, height: 720 } })
   page.setDefaultTimeout(5000)
+  page.setDefaultNavigationTimeout(20000) // Allow cold Vite graph load.
   await page.addInitScript(() => { window.__ENV = { BACKEND_URL: location.origin } })
   await page.route('**/api/**', route => {
     const { pathname } = new URL(route.request().url())
@@ -154,7 +155,7 @@ try {
   await page.getByRole('button', { name: 'User and language settings' }).click()
   await page.getByRole('menuitem', { name: '简体中文', exact: true }).click()
   const banner = page.getByRole('banner')
-  const brand = banner.getByRole('link', { name: 'Jellyfish 首页', exact: true })
+  const brand = banner.getByRole('link', { name: 'FilmForge Studio 首页', exact: true })
   for (const [width, expectedHeight] of [[768, 56], [767, 100]]) {
     await page.setViewportSize({ width, height: 812 })
     assert.equal((await banner.boundingBox()).height, expectedHeight)
