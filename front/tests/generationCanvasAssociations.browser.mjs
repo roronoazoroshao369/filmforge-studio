@@ -114,6 +114,21 @@ try {
   await materialMore.click()
   const list = page.locator('.canvas-association-list:visible')
   await list.getByRole('button', { name: /候选 林夏/ }).waitFor({ state: 'visible' })
+  // AntD entry motion can briefly report positive geometry, then scale the list to zero.
+  // Observe the actual triggering owner's settled popup before counting its source entry.
+  const materialOwner = await materialMore.elementHandle()
+  await page.waitForFunction(owner => {
+    if (!owner.isConnected || owner.getAttribute('aria-expanded') !== 'true') return false
+    const content = document.getElementById(owner.getAttribute('aria-controls') || '')
+    const list = content?.querySelector('.canvas-association-list')
+    const popup = list?.closest('.canvas-association-inspect')
+    if (!list || !popup) return false
+    const rect = list.getBoundingClientRect(), style = getComputedStyle(popup)
+    return rect.width > 0 && rect.height > 0 && style.visibility === 'visible' && style.opacity === '1'
+      && ![...popup.classList].some(name => /^ant-zoom-big-(appear|enter|leave)/.test(name))
+      && !popup.getAnimations().some(animation => animation.pending || animation.playState === 'running')
+  }, materialOwner, { timeout: 12000 })
+  assert.equal(await list.count(), 1, 'exactly one settled association list is visible')
   assert.equal(await list.getByRole('button', { name: /候选 林夏/ }).count(), 1, 'object identity and text share one source entry')
   await list.getByRole('button', { name: /候选 林夏/ }).click()
   await page.getByRole('button', { name: /选择关注对象 林夏/ }).waitFor()
