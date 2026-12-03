@@ -113,6 +113,7 @@ try {
   const materialMore = strip.getByRole('button', { name: /^素材更多/ })
   await materialMore.click()
   const list = page.locator('.canvas-association-list:visible')
+  await list.getByRole('button', { name: /候选 林夏/ }).waitFor({ state: 'visible' })
   assert.equal(await list.getByRole('button', { name: /候选 林夏/ }).count(), 1, 'object identity and text share one source entry')
   await list.getByRole('button', { name: /候选 林夏/ }).click()
   await page.getByRole('button', { name: /选择关注对象 林夏/ }).waitFor()

@@ -27,7 +27,7 @@ pnpm --dir front run test:browser
 
 `generation-canvas-chrome-baseline` 是保留的导演工作台对照基准，可通过 `pnpm --dir front run test:browser generation-canvas-chrome-baseline` 单独运行。原 ToolsBaseline 除前后端端口外与它全文相同，重复脚本和登记已移除；历史验收记录仍保留当时使用的名称。
 
-现有 CI 的 `test:unit` 阶段检查清单，通过后浏览器阶段运行默认 `all`；`workbench` 已包含 `chapter-list-editor` 和 `scene-canvas-legacy-routes`。无需新增 CI 作业或改变全局时间预算。
+CI 的 `test:unit` 阶段检查清单，通过后浏览器阶段将默认 `all` 按 `--shard i/n` 分成 16 个独立 runner 作业（i 从 1 开始）。固定清单顺序轮分，所有分片的并集恰好覆盖一次默认用例，保留原文件、端口、用例超时和每个作业的 20 分钟预算；分片失败不取消其他分片。four-card visual verifier 在包含该用例的分片运行，证据 artifact 名为 `workbench-browser-evidence-<shard>`。本地默认仍串行运行完整 all；`workbench` 已包含 `chapter-list-editor` 和 `scene-canvas-legacy-routes`。
 
 `test:browser` 先调用现有 preflight，再运行清单中的用例；清单是文件、端口与超时的唯一登记处。所有用例串行执行，启动前检查声明端口，端口占用时停止且不终止占用者。端口检查不是系统级端口预留；请勿另外并行启动使用相同端口的脚本。
 
@@ -37,9 +37,10 @@ pnpm --dir front run test:browser management-ui
 pnpm --dir front run test:browser home-project-layout
 pnpm --dir front run test:browser lab-ui
 pnpm --dir front run test:browser -- --list
+node front/tests/run-browser.mjs --shard 1/16 --list
 ```
 
-使用本机 Chrome 时设置 `PLAYWRIGHT_CHANNEL=chrome`；CI 安装 Chromium。入口可从其他工作目录调用，内部统一使用前端目录。默认证据位于 `front/test-results/browser-*`；可传 `--output <新的空目录>`。每个用例保留 `run.log`、真实后端的 `backend.log` 和截图，根目录 `results.json` 记录通过／失败、时长与路径。成功只输出摘要；失败打印有限日志尾部并保留完整日志。超时和中断会请求清理浏览器／服务／后端，POSIX 环境还对自己创建的进程组执行兜底终止。
+使用本机 Chrome 时设置 `PLAYWRIGHT_CHANNEL=chrome`；CI 安装并显式使用 Chromium，直接 Python 夹具通过 `CANVAS_TEST_PYTHON` 选择 backend/.venv/bin/python。入口可从其他工作目录调用，内部统一使用前端目录。默认证据位于 `front/test-results/browser-*`；可传 `--output <新的空目录>`。每个用例保留 `run.log`、真实后端的 `backend.log` 和截图，根目录 `results.json` 记录通过／失败、时长与路径。成功只输出摘要；失败打印有限日志尾部并保留完整日志。超时和中断会请求清理浏览器／服务／后端，POSIX 环境还对自己创建的进程组执行兜底终止。
 
 `management-ui` 验证供应商、模型、运行设置、资产库及四类独立资产详情、提示词模板、文件和 Agent 管理。`home-project-layout` 验证普通页面共享导航、管理入口、首页、项目、实验室及独立画布的外观隔离。两组使用隔离 HTTP 夹具，覆盖两种雾蓝主题和桌面、窄屏交互。界面验收范围见[管理页面前端规范](../../docs/development/standards/management-ui.md#验收)。
 

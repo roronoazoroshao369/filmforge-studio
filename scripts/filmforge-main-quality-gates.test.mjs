@@ -43,3 +43,19 @@ test('frontend browser CI uses the synchronized backend Python and installed Chr
   assert.match(browser, /working-directory: backend\n        run: uv sync --group dev/);
   assert.match(browser, /playwright install --with-deps chromium/);
 });
+
+test('frontend browser CI schedules every shard and retains the visual evidence step', () => {
+  const source = readFileSync(new URL('../.github/workflows/frontend-checks.yml', import.meta.url), 'utf8');
+  const browser = /^  workbench-browser:\n([\s\S]*)/m.exec(source)?.[1];
+  assert.ok(browser, 'missing browser job');
+  const matrix = /^        shard: \[([^\]]+)\]$/m.exec(browser)?.[1];
+  assert.ok(matrix, 'missing browser shard matrix');
+  assert.deepEqual(matrix.split(',').map(Number), Array.from({ length: 16 }, (_, i) => i + 1));
+  assert.match(browser, /^      fail-fast: false$/m);
+  assert.match(browser, /^      BROWSER_SHARD: \$\{\{ matrix\.shard \}\}\/16$/m);
+  assert.match(browser, /run test:browser --shard "\$BROWSER_SHARD"/);
+  assert.match(browser, /--shard "\$BROWSER_SHARD" --list/);
+  assert.match(browser, /generation-canvas-four-card-acceptance/);
+  assert.match(browser, /node front\/scripts\/visual-evidence.mjs/);
+  assert.match(browser, /name: workbench-browser-evidence-\$\{\{ matrix\.shard \}\}/);
+});

@@ -103,3 +103,5 @@ Dirty/diverged main: preserve user commits. Stale handoff: verify against source
 2026-12-03: owner approved safe CI activation; UI Actions Enabled, verified three side-effect workflows disabled and four CI active. Trigger PR synchronize and verify applicable runs before integration, no gate waiver. #69 remains in progress pending actual run evidence.
 
 P1 actual CI enabled: first frontend run 47019002866 browser failed missing uvicorn in fixture system Python, typecheck/commit checks success. Correct explicit synchronized venv and installed Chromium, guard RED/GREEN, local fixture pass; verify exact new PR CI and integrate P1 before P2. Do not bypass any gate or alter non-CI workflow disable states.
+
+P1 sequential GitHub browser CI progressed 18/167 at 8m, prior uvicorn fixed. Partition default all into 16 exact shards, strict per-case and existing 20min job limits, visual evidence gate retained; verify every applicable CI job for exact PR head and resolve real RED before merge. Local performance-design4/4 PASS and associations synchronization RED/GREEN. No P2 before verified main integration.

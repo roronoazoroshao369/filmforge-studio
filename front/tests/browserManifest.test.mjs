@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { mkdtemp, writeFile, rm, mkdir } from 'node:fs/promises'
+import { mkdtemp, writeFile, rm, mkdir, readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -131,4 +131,33 @@ test('repository manifest accounts for every browser file and target regressions
       assert.equal(cases.filter(item => item.file === file).length, 1, `${selection}: ${file}`)
     }
   }
+})
+
+test('browser shards cover the default manifest exactly once without changing case metadata', async () => {
+  const runner = fileURLToPath(new URL('./run-browser.mjs', import.meta.url))
+  const manifest = JSON.parse(await readFile(new URL('./browser-suites.json', import.meta.url), 'utf8'))
+  const expected = [...new Set(Object.values(manifest.suites).flat())].map(name => ({ name, ...manifest.cases[name] }))
+  const actual = []
+  for (let index = 1; index <= 16; index++) {
+    const result = spawnSync(process.execPath, [runner, 'all', '--shard', index + '/16', '--list'], { encoding: 'utf8' })
+    assert.equal(result.status, 0, result.stderr)
+    const cases = JSON.parse(result.stdout)
+    assert.ok(cases.length > 0, 'no empty CI shard')
+    actual.push(...cases)
+  }
+  assert.equal(actual.length, expected.length)
+  assert.equal(new Set(actual.map(item => item.name)).size, expected.length, 'no duplicated case')
+  const byName = (a, b) => a.name.localeCompare(b.name)
+  assert.deepEqual(actual.sort(byName), expected.sort(byName))
+  assert.equal(actual.filter(item => item.name === 'generation-canvas-four-card-acceptance').length, 1)
+})
+
+test('browser runner rejects invalid or empty shard selections', () => {
+  const runner = fileURLToPath(new URL('./run-browser.mjs', import.meta.url))
+  for (const shard of ['0/16', '17/16', '1/0', '1/999', '1.5/16', 'nope']) {
+    const result = spawnSync(process.execPath, [runner, '--shard', shard, '--list'], { encoding: 'utf8' })
+    assert.notEqual(result.status, 0, shard)
+  }
+  const suite = spawnSync(process.execPath, [runner, 'workbench', '--shard', '1/16', '--list'], { encoding: 'utf8' })
+  assert.notEqual(suite.status, 0, 'shard must partition default all, not an overlapping suite')
 })
