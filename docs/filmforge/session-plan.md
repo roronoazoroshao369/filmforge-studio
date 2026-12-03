@@ -95,3 +95,5 @@ Dirty/diverged main: preserve user commits. Stale handoff: verify against source
 
 ### P1 delivery gate checkpoint
 2026-12-02: local production home PASS; 30/167 unique browser cases cumulative (P1 15/15), ten navigation-only test fixes verified. PR #1 blocked because actual fork Actions disabled. No automatic publication or issue mutation: confirm authorization to pause inherited GHCR/Deploy Site/Stale Issues before enabling fork Actions, then run/check CI. No settings changed, no main integration. P2 conditional on P1 delivery.
+
+2026-12-03: 34/167 unique cumulative browser cases; management-ui10/10, home-project-layout15/15, lab-ui8/8. Three test-only fixes verified; live runtime unchanged and reverified. Fork Actions disabled, explicit owner permission pending; P1 remains PARTIAL, no P2 until CI/review/merge. Next eligible safe local scope sound-constraint four fixtures. See [P1 evidence](evidence/p1-production-home.md).
