@@ -123,6 +123,9 @@ try {
   await point('blank', 'right').press('Enter')
   await point('empty-movement', 'left').press('Enter')
   await poll(state => state.document.cards.find(item => item.id === 'empty-movement').input_bindings?.some(binding => binding.input_port === 'acceptance_basis'))
+  // A committed connection may be readable before the editing browser receives its save receipt.
+  await page.getByRole('status', { name: '画布保存状态', exact: true }).filter({ hasText: /^已保存$/ }).waitFor()
+  assert.equal(await page.evaluate(id => localStorage.getItem(`jellyfish:generation:canvas-project:${id}:recovery`), canvas.id), null, 'confirmed connection save clears the recovery record before reload')
   await page.reload()
   const card = page.locator('.wb-details:visible')
   const region = () => page.locator('.canvas-association-inspect:visible:not(.ant-zoom-big-leave)')
