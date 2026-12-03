@@ -75,7 +75,11 @@ try {
   assert.equal(saved.document.edges.length, 2)
   const order = saved.document.input_order.m.text
   await card('m').press('Enter')
+  // The detail slot and its portaled footer can settle after the keyboard action.
+  const modelEditor = page.locator('.wb-details:visible').filter({ has: page.locator('[data-card-details="m"]') })
+  await modelEditor.locator('.generation-editor-actions .generation-material-footer').waitFor()
   await openModelInspection(page)
+  assert.equal(await modelEditor.locator('.generation-material-candidates[open]').count(), 1, 'the selected model candidate management is open before reordering')
   await page.getByRole('button', { name: `前移输入 ${order[1]}`, exact: true }).click()
   await closeCanvasDetails(page)
   await page.getByRole('button', { name: '保存画布', exact: true }).click()
