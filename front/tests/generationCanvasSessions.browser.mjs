@@ -17,7 +17,24 @@ const backend = spawn('uv', ['run', '--no-sync', 'python', '-m', 'tests.generati
 })
 captureBackend(backend, output)
 let server, browser, page
-const cleanup = browserCleanup(() => ({ browser, server, backend }))
+// The fixture's Vite proxy can keep an upstream SSE open if its downstream
+// closes before response headers arrive. Drain only this test's owned streams
+// after the browser and HTTP server close, before stopping the backend.
+const eventRequests = new Set()
+let eventRequestsStarted = 0
+const closeServer = async () => {
+  try { await server.close() }
+  finally {
+    const pending = [...eventRequests]
+    await Promise.all(pending.map(request => new Promise(resolve => {
+      request.once('close', resolve)
+      request.destroy()
+    })))
+    assert.equal(eventRequests.size, 0, 'all fixture SSE proxy requests closed before backend shutdown')
+    console.log(`SSE proxy teardown: observed=${eventRequestsStarted} drained=${pending.length} remaining=${eventRequests.size}`)
+  }
+}
+const cleanup = browserCleanup(() => ({ browser, server: server && { close: closeServer }, backend }))
 try {
   let ready = false
   for (let attempt = 0; attempt < 80; attempt++) {
@@ -27,7 +44,14 @@ try {
   }
   assert.ok(ready, 'isolated backend ready')
   writeFileSync(join(output, 'openapi.json'), JSON.stringify(await (await fetch(`${api}/openapi.json`)).json()))
-  server = await createServer({ root, server: { host: '127.0.0.1', port: 4427, strictPort: true, open: false, proxy: { '/api': api } } })
+  server = await createServer({ root, server: { host: '127.0.0.1', port: 4427, strictPort: true, open: false, proxy: { '/api': { target: api, changeOrigin: true, configure: proxy => {
+    proxy.on('proxyReq', (request, incoming) => {
+      if (!/^\/api\/v1\/studio\/generation-canvases\/[^/]+\/events(?:\?|$)/.test(incoming.url)) return
+      eventRequestsStarted++
+      eventRequests.add(request)
+      request.once('close', () => eventRequests.delete(request))
+    })
+  } } } } })
   await server.listen()
   browser = await chromium.launch({ headless: true, channel: process.env.PLAYWRIGHT_CHANNEL })
   page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
