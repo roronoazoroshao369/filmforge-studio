@@ -1,4 +1,4 @@
-import { createStoryboardCanvas, storyboardCanvasPath } from './storyboard-canvas-fixture.mjs'
+import { createStoryboardCanvas, storyboardCanvasApi, storyboardCanvasPath } from './storyboard-canvas-fixture.mjs'
 import { openCardList, openSummaryMenu } from './generationCanvasWorkbench.browser-helpers.mjs'
 import { openCanvasCard, closeCanvasDetails } from './generationCanvasWorkbench.browser-helpers.mjs'
 import { browserOutput, browserCleanup, captureBackend } from './browser-runtime.mjs'
@@ -31,6 +31,9 @@ try {
   await server.listen()
   browser = await chromium.launch({ headless: true, channel: process.env.PLAYWRIGHT_CHANNEL })
   page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+  // The one-document cleanup scenario must occur before the periodic autosave tick.
+  // Time runs normally outside that batch; the separate autosave test uses its native clock.
+  await page.clock.install()
   page.setDefaultTimeout(12000)
   page.on('pageerror', error => console.log('PAGE ERROR', error.message))
   await page.addInitScript(() => { window.__ENV = { BACKEND_URL: window.location.origin } })
@@ -55,15 +58,25 @@ try {
   assert.ok((await fetch(`${base}/${other.id}`, { method: 'PUT', headers: json, body: JSON.stringify({ request_id: 'retain', expected_revision: 0, document: other.document }) })).ok)
   await openCanvasCard(page, 'consumer')
   const inputs = card.getByRole('region', { name: '已保存直接输入', exact: true })
+  const waitForSave = (id, matches = () => true) => page.waitForResponse(response =>
+    response.request().method() === 'PUT' && new URL(response.url()).pathname.endsWith('/' + id)
+      && matches(response.request().postDataJSON().document))
+  const savedStatus = page.getByRole('status', { name: '画布保存状态' }).filter({ hasText: '已保存' })
+  const response = waitForSave(canvas.id, document => document.cards.find(card => card.id === 'consumer')?.input_bindings?.length === 1)
   await inputs.getByRole('button', { name: '采用 @图片1', exact: true }).click()
-  let response = page.waitForResponse(response => response.request().method() === 'PUT' && new URL(response.url()).pathname.endsWith('/' + canvas.id))
   await page.getByRole('button', { name: '保存画布', exact: true }).click()
   assert.equal((await response).status(), 200)
+  await savedStatus.waitFor()
   await openSummaryMenu(source)
   await source.getByRole('button', { name: '删除卡片', exact: true }).press('Enter')
   await page.getByRole('status').filter({ hasText: '先清理' }).waitFor()
   assert.equal(await source.count(), 1)
   await page.screenshot({ path: join(output, 'reference-blocks-deletion.png'), fullPage: true })
+  // ADR 0001 permits cleanup + deletion in ONE save without an intervening
+  // autosave. Pause browser time only for that logical edit batch, not network I/O.
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000)
+  const beforeCleanup = (await (await fetch(url)).json()).data
+  assert.equal(beforeCleanup.document.cards.find(card => card.id === 'consumer').input_bindings.length, 1)
   const writes = []
   const onRequest = request => { if (request.method() === 'PUT' && new URL(request.url()).pathname.endsWith('/' + canvas.id)) writes.push(request.postDataJSON()) }
   page.on('request', onRequest)
@@ -72,14 +85,33 @@ try {
   await source.getByRole('button', { name: '删除卡片', exact: true }).press('Enter')
   await page.getByRole('button', { name: '确认删除', exact: true }).click()
   await source.waitFor({ state: 'detached' })
-  response = page.waitForResponse(response => response.request().method() === 'PUT' && new URL(response.url()).pathname.endsWith('/' + canvas.id))
-  await page.getByRole('button', { name: '保存画布', exact: true }).click()
-  assert.equal((await response).status(), 200)
+  // The final draft now exists. Resume time so the real dialog exit animation
+  // can finish; observe any autosave as well as the explicit save.
+  const [cleanupResponse] = await Promise.all([
+    waitForSave(canvas.id),
+    (async () => {
+      await page.clock.resume()
+      await page.getByRole('button', { name: '保存画布', exact: true }).click()
+    })(),
+  ])
+  assert.equal(cleanupResponse.status(), 200)
+  const receipt = (await cleanupResponse.json()).data
+  await savedStatus.waitFor()
   page.off('request', onRequest)
   assert.equal(writes.length, 1, 'reference cleanup and source deletion share one final-document save')
   const saved = (await (await fetch(url)).json()).data
   assert.deepEqual(saved.document.cards.map(card => card.id), ['consumer'])
   assert.deepEqual(saved.document.edges, [])
+  assert.equal(writes[0].expected_revision, beforeCleanup.revision)
+  assert.deepEqual(writes[0].document.cards.map(card => card.id), ['consumer'])
+  assert.deepEqual(writes[0].document.edges, [])
+  assert.deepEqual(writes[0].document.cards[0].input_bindings, [])
+  assert.equal(receipt.request_id, writes[0].request_id)
+  assert.equal(receipt.canvas_id, canvas.id)
+  assert.equal(receipt.revision, beforeCleanup.revision + 1)
+  assert.equal(saved.revision, receipt.revision)
+  assert.deepEqual(saved.document.cards[0].input_bindings, [])
+  console.log('atomic cleanup receipt verified', JSON.stringify({ expected_revision: beforeCleanup.revision, revision: saved.revision, writes: writes.length }))
   await closeCanvasDetails(page)
   await page.getByRole('button', { name: '运行历史', exact: true }).click()
   const history = page.getByRole('region', { name: '画布运行历史', exact: true })
@@ -134,16 +166,18 @@ try {
   const uploadedCardId = await page.locator(`[data-card-id][data-card-type="content.image"]:not([data-card-id="${pickerCard}"])`).getAttribute('data-card-id')
   const uploadedSummary = page.locator(`[data-card-id="${uploadedCardId}"]`)
   const uploadedCard = card
+  const uploadedSave = waitForSave(sceneCanvas.id, document => !!document.cards.find(card => card.id === uploadedCardId)?.file_id)
   const uploadResponse = page.waitForResponse(response => response.request().method() === 'POST' && response.url().endsWith('/files/upload'))
   await uploadedCard.getByLabel('上传媒体文件').setInputFiles({ name: 'cleanup.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jV4kAAAAASUVORK5CYII=', 'base64') })
   const uploadedId = (await (await uploadResponse).json()).data.id
   await uploadedCard.getByRole('img', { name: '图片预览', exact: true }).waitFor()
-  const saveScene = async () => {
-    const response = page.waitForResponse(response => response.request().method() === 'PUT' && new URL(response.url()).pathname.endsWith('/' + sceneCanvas.id))
+  const saveScene = async response => {
     await page.getByRole('button', { name: '保存画布', exact: true }).click()
     assert.equal((await response).status(), 200)
+    await savedStatus.waitFor()
   }
-  await saveScene()
+  await saveScene(uploadedSave)
+  assert.equal((await (await fetch(storyboardCanvasApi(base, sceneCanvas.id))).json()).data.document.cards.find(card => card.id === uploadedCardId).file_id, uploadedId)
   await openCanvasCard(page, pickerCard)
   const independent = card
   await independent.getByRole('button', { name: '从素材中选择', exact: true }).click()
@@ -153,11 +187,12 @@ try {
   await modal.getByRole('alert').filter({ hasText: '素材仍被业务使用' }).waitFor()
   await modal.getByRole('button', { name: 'Close', exact: true }).click()
   await modal.waitFor({ state: 'hidden' })
+  const deletedSave = waitForSave(sceneCanvas.id, document => !document.cards.some(card => card.id === uploadedCardId))
   await openSummaryMenu(uploadedSummary)
   await uploadedSummary.getByRole('button', { name: '删除卡片', exact: true }).press('Enter')
   await page.getByRole('button', { name: '确认删除', exact: true }).click()
   await uploadedSummary.waitFor({ state: 'detached' })
-  await saveScene()
+  await saveScene(deletedSave)
   await openCanvasCard(page, pickerCard)
   await independent.getByRole('button', { name: '从素材中选择', exact: true }).click()
   modal = page.getByRole('dialog', { name: '项目文件库', exact: true })
