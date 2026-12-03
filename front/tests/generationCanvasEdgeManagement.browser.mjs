@@ -124,7 +124,22 @@ try {
   assert.ok(iconBounds.width >= 22 && iconBounds.width <= 28, 'scissors remain a readable small icon')
   assert.ok(actionBounds.width <= 44 && actionBounds.height <= 44, 'selected wire only shows a compact scissors control')
   assert.ok(Math.abs(actionBounds.x + actionBounds.width / 2 - hoverPoint.x) < 24 && Math.abs(actionBounds.y + actionBounds.height / 2 - hoverPoint.y) < 24, 'scissors stay on clicked wire position')
+  const purposeHint = page.getByRole('tooltip').getByText('来源候选 · 在接收卡选择用途', {exact:true})
+  await inspector.getByRole('button', { name: '断开此连接', exact: true }).hover()
+  // Exercise a fully open tooltip: AntD uses delayed hover leave and exit motion.
+  await page.waitForFunction(() => {
+    const owner = document.querySelector('.generation-edge-inspector > span')
+    const hint = [...document.querySelectorAll('.generation-edge-hint strong')].find(element => element.textContent === '来源候选 · 在接收卡选择用途')?.closest('.ant-tooltip')
+    return owner?.matches(':hover') && owner.classList.contains('ant-tooltip-open') && hint &&
+      hint.getBoundingClientRect().width > 0 && Number(getComputedStyle(hint).opacity) === 1 &&
+      !hint.getAnimations().some(animation => animation.playState === 'running' || animation.pending)
+  })
   await page.mouse.move(1300,800)
+  await page.waitForFunction(() => {
+    const owner = document.querySelector('.generation-edge-inspector > span')
+    return owner && !owner.matches(':hover') && !owner.contains(document.activeElement) && !owner.classList.contains('ant-tooltip-open')
+  })
+  await purposeHint.waitFor({state:'hidden'})
   assert.equal(await page.getByRole('tooltip').getByText('来源候选 · 在接收卡选择用途', {exact:true}).isVisible(), false, 'purpose is not permanently shown beside scissors')
   await inspector.getByRole('button', { name: '断开此连接', exact: true }).hover()
   assert.equal(await inspector.isVisible(), true, 'moving to scissors preserves the action')
