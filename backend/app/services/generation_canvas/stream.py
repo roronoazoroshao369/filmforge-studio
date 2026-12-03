@@ -1,6 +1,8 @@
 """Persistent event replay uses fresh short transactions, including on MySQL RR."""
 import asyncio
 import json
+from anyio import CancelScope
+from anyio.lowlevel import checkpoint
 from sqlalchemy import select
 from app.models.generation_canvas import CanvasEvent
 from app.services.generation_canvas.runtime import CanvasRuntime
@@ -15,17 +17,21 @@ def encode(event):
 async def stream_events(sessions, project_id, canvas_id, cursor=None):
     """Snapshots and replay share the writer head lock; no lock survives a yield."""
     while True:
-        async with sessions() as db:
-            head = await event_head(db, canvas_id)
-            oldest = await db.scalar(select(CanvasEvent.cursor).where(CanvasEvent.canvas_id == canvas_id).order_by(CanvasEvent.cursor).limit(1))
-            if cursor is None or cursor > head.cursor or cursor < 0 or (oldest is not None and cursor < oldest - 1) or (oldest is None and cursor < head.cursor):
-                snapshot = await CanvasRuntime(db, project_id).snapshot(canvas_id)
-                events = [{'version': 1, 'cursor': snapshot.cursor, 'type': 'snapshot', 'canvas_id': canvas_id,
-                           'run_id': None, 'node_id': None, 'payload': snapshot.model_dump()}]
-            else:
-                events = list(await db.scalars(select(CanvasEvent.envelope).where(
-                    CanvasEvent.canvas_id == canvas_id, CanvasEvent.cursor > cursor).order_by(CanvasEvent.cursor).limit(100)))
-            await db.commit()
+        # ASGI disconnect cancels the stream repeatedly; finish this short read and
+        # return its connection before delivering cancellation outside the read.
+        with CancelScope(shield=True):
+            async with sessions() as db:
+                head = await event_head(db, canvas_id)
+                oldest = await db.scalar(select(CanvasEvent.cursor).where(CanvasEvent.canvas_id == canvas_id).order_by(CanvasEvent.cursor).limit(1))
+                if cursor is None or cursor > head.cursor or cursor < 0 or (oldest is not None and cursor < oldest - 1) or (oldest is None and cursor < head.cursor):
+                    snapshot = await CanvasRuntime(db, project_id).snapshot(canvas_id)
+                    events = [{'version': 1, 'cursor': snapshot.cursor, 'type': 'snapshot', 'canvas_id': canvas_id,
+                               'run_id': None, 'node_id': None, 'payload': snapshot.model_dump()}]
+                else:
+                    events = list(await db.scalars(select(CanvasEvent.envelope).where(
+                        CanvasEvent.canvas_id == canvas_id, CanvasEvent.cursor > cursor).order_by(CanvasEvent.cursor).limit(100)))
+                await db.commit()
+        await checkpoint()
         for event in events:
             cursor = event['cursor']
             yield encode(event)
