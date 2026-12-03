@@ -30,3 +30,16 @@ for (const [name, paths] of Object.entries(workflows)) {
     ].join('\n'), `${file}: expected main push with existing PR path filters`);
   });
 }
+
+test('frontend browser CI uses the synchronized backend Python and installed Chromium', () => {
+  const source = readFileSync(new URL('../.github/workflows/frontend-checks.yml', import.meta.url), 'utf8');
+  const browser = /^  workbench-browser:\n([\s\S]*)/m.exec(source)?.[1];
+  assert.ok(browser, 'missing browser job');
+  const env = /^    env:\n((?:      [^\n]+\n)+)/m.exec(browser)?.[1];
+  assert.ok(env, 'missing browser job environment');
+  const python = '      CANVAS_TEST_PYTHON: ${{ github.workspace }}/backend/.venv/bin/python';
+  assert.ok(env.includes(python), 'direct Python fixtures must use the backend uv environment');
+  assert.match(env, /^      PLAYWRIGHT_CHANNEL: chromium$/m);
+  assert.match(browser, /working-directory: backend\n        run: uv sync --group dev/);
+  assert.match(browser, /playwright install --with-deps chromium/);
+});

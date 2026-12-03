@@ -51,6 +51,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
+      CANVAS_TEST_PYTHON: ${{ github.workspace }}/backend/.venv/bin/python
+      PLAYWRIGHT_CHANNEL: chromium
       C60_PROTOTYPE_MANIFEST: ${{ github.workspace }}/front/tests/visual-baselines/c-794ee4a0-v1/manifest.json
     steps:
       - uses: actions/checkout@v4
