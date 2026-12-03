@@ -30,12 +30,7 @@ try {
   server = await createServer({ root, cacheDir: join(output, 'vite-cache'), server: { host: '127.0.0.1', port: 4630, strictPort: true, open: false, proxy: { '/api': api } } })
   await server.listen()
   browser = await chromium.launch({ headless: true, channel: process.env.PLAYWRIGHT_CHANNEL })
-  const context = await browser.newContext({ viewport: { width: 1920, height: 790 } })
-  page = await context.newPage()
-  page.setDefaultTimeout(12000)
-  page.on('console', message => { if (message.type() === 'error') console.log('BROWSER ERROR', message.text()) })
-  page.on('pageerror', error => console.log('PAGE ERROR', error.message))
-  await page.addInitScript(() => { window.__ENV = { BACKEND_URL: window.location.origin } })
+  // Each probe owns its own BrowserContext; do not retain an unused initial page.
 
 
   const results=[]
@@ -47,20 +42,25 @@ try {
     const seeded=await fetch(storyboardCanvasApi(base, fixture.id),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({request_id:'seed',expected_revision:0,document: withFixedSource(fixture, { ...fixture.document, cards, edges: [], ...overrides })})})
     assert.ok(seeded.ok,await seeded.text())
     const isolated=await browser.newContext({viewport:{width:1920,height:790},...contextOptions})
-    page=await isolated.newPage();page.setDefaultTimeout(6000)
-    page.setDefaultNavigationTimeout(20000)
-    const prepared=await prepare?.(fixture.id)
-    await page.addInitScript(({key})=>{window.__ENV={BACKEND_URL:location.origin};localStorage.setItem(key,JSON.stringify({schema:1,positions:{place:{x:innerWidth<700?120:400,y:innerWidth<700?300:250},other:{x:1000,y:250},director:{x:1800,y:250}},sizes:{},transform:{x:0,y:0,scale:.8}}))},{key:`jellyfish:generation-layout:canvas-project:${fixture.id}:view:canvas`})
-    await page.goto(`http://127.0.0.1:4630${storyboardCanvasPath(fixture)}`)
-    const card=page.locator('[data-card-id="place"]');await page.locator('[data-card-id], [data-stack-id]').first().waitFor();await delay(100)
-    const position=(target=card)=>target.evaluate(e=>({x:parseFloat(e.style.left),y:parseFloat(e.style.top)}))
-    const view=()=>page.locator('.generation-world').getAttribute('style')
-    const scale=()=>page.getByLabel('画布缩放比例').textContent()
-    const drag=async(target=card)=>{const box=await target.boundingBox();await page.mouse.move(box.x+60,box.y+80);await page.mouse.down();await page.mouse.move(box.x+140,box.y+100,{steps:6});await delay(70);return box}
-    try{await run({card,position,view,scale,drag,facts,prepared});results.push({name,status:'passed',facts})}
-    catch(error){await page.screenshot({path:join(output,`probe-${results.length+1}.png`)});results.push({name,status:'failed',error:error.message,facts})}
-    await page.mouse.up();await page.keyboard.up('Space');await page.keyboard.press('Escape');await page.keyboard.press('Escape')
-    console.log(JSON.stringify(results.at(-1)))
+    try {
+      page=await isolated.newPage();page.setDefaultTimeout(6000)
+      page.setDefaultNavigationTimeout(20000)
+      const prepared=await prepare?.(fixture.id)
+      await page.addInitScript(({key})=>{window.__ENV={BACKEND_URL:location.origin};localStorage.setItem(key,JSON.stringify({schema:1,positions:{place:{x:innerWidth<700?120:400,y:innerWidth<700?300:250},other:{x:1000,y:250},director:{x:1800,y:250}},sizes:{},transform:{x:0,y:0,scale:.8}}))},{key:`jellyfish:generation-layout:canvas-project:${fixture.id}:view:canvas`})
+      await page.goto(`http://127.0.0.1:4630${storyboardCanvasPath(fixture)}`)
+      const card=page.locator('[data-card-id="place"]');await page.locator('[data-card-id], [data-stack-id]').first().waitFor();await delay(100)
+      const position=(target=card)=>target.evaluate(e=>({x:parseFloat(e.style.left),y:parseFloat(e.style.top)}))
+      const view=()=>page.locator('.generation-world').getAttribute('style')
+      const scale=()=>page.getByLabel('画布缩放比例').textContent()
+      const drag=async(target=card)=>{const box=await target.boundingBox();await page.mouse.move(box.x+60,box.y+80);await page.mouse.down();await page.mouse.move(box.x+140,box.y+100,{steps:6});await delay(70);return box}
+      try{await run({card,position,view,scale,drag,facts,prepared});results.push({name,status:'passed',facts})}
+      catch(error){await page.screenshot({path:join(output,`probe-${results.length+1}.png`)});results.push({name,status:'failed',error:error.message,facts})}
+      await page.mouse.up();await page.keyboard.up('Space');await page.keyboard.press('Escape');await page.keyboard.press('Escape')
+      console.log(JSON.stringify(results.at(-1)))
+    } finally {
+      await isolated.close()
+    }
+    assert.equal(browser.contexts().length,0,'completed probe releases all browser contexts')
   }
   await probe('Q6 arrow during pointer drag must not unfreeze zoom',async({card,drag,scale,facts})=>{
     await drag();facts.initialScale=await scale()
