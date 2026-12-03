@@ -67,17 +67,23 @@ try {
   Object.assign(fixtureObjects[5], { asset_id: 'unavailable-resource', reference_state: 'unavailable' })
   let failRefresh = false
   let useSavedMainImage = false
+  let holdReturnReads = false
+  let heldReturnReads = 0
+  const returnReadGate = Promise.withResolvers()
+  const pollReadGate = Promise.withResolvers()
   await page.route(objectRoute, async route => {
     if (failRefresh) {
       failRefresh = false
       return route.fulfill({ status: 503, json: { detail: '隔离刷新失败' } })
     }
+    const gate = holdReturnReads ? (++heldReturnReads === 1 ? returnReadGate : pollReadGate) : undefined
     const response = await route.fetch()
     const body = await response.json()
     const mainImage = useSavedMainImage && body.data.assets.find(asset => asset.id === 'object-browser-character')?.main_image_file_id
     body.data.objects = mainImage ? fixtureObjects.map((object, index) => index === 4
       ? { ...object, reference_state: 'ready', image_file_id: mainImage } : object) : fixtureObjects
     body.data.task = { task_id: 'fixture-object-extraction', status: 'running' }
+    if (gate) await gate.promise
     await route.fulfill({ response, json: body })
   })
   await page.setViewportSize({ width: 1440, height: 620 })
@@ -178,7 +184,7 @@ try {
   await pagination.waitFor({ state: 'hidden' })
   assert.equal(await cards.count(), 4)
   Object.assign(fixtureObjects[4], { asset_id: 'object-browser-character', reference_state: 'missing' })
-  useSavedMainImage = true
+  await page.clock.install()
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.reload()
   await pickReferenceState('已选资源但缺图')
@@ -188,9 +194,44 @@ try {
   await gallery.getByRole('button', { name: /^设为主图/ }).click()
   await gallery.getByText('主图', { exact: true }).waitFor()
   await gallery.getByRole('button', { name: '关闭', exact: true }).click()
-  await fixtureDetail.getByRole('button', { name: '返回', exact: true }).click()
+  await gallery.waitFor({ state: 'hidden' })
+  // Keep the fixture's missing-reference read until the return refresh. The
+  // actual primary image has been saved; its updated reference arrives on return.
+  const objectRead = request => request.method() === 'GET' && new URL(request.url()).pathname === new URL(objectsUrl).pathname
+  const lastPoll = await page.waitForResponse(response => objectRead(response.request()) && response.ok())
+  assert.equal((await lastPoll.json()).data.objects.find(object => object.id === fixtureObjects[4].id)?.reference_state, 'missing')
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 300)
+  try {
+    useSavedMainImage = true
+    holdReturnReads = true
+    const returning = page.waitForRequest(objectRead)
+    await fixtureDetail.getByRole('button', { name: '返回', exact: true }).click()
+    await returning
+    // Exercise the real 1200ms periodic poll while the return GET is pending.
+    // Release that GET first; any overlapping poll is gated until list return.
+    await page.clock.runFor(1200)
+    returnReadGate.resolve()
+  } catch (cause) {
+    holdReturnReads = false
+    returnReadGate.resolve()
+    pollReadGate.resolve()
+    throw cause
+  } finally {
+    await page.clock.resume()
+  }
+  try {
+    await fixtureDetail.waitFor({ state: 'hidden' })
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  } finally {
+    holdReturnReads = false
+    returnReadGate.resolve()
+    pollReadGate.resolve()
+    console.log(JSON.stringify({ heldReturnReads }))
+  }
   await page.getByText('没有匹配的对象', { exact: true }).waitFor()
   await page.getByText('已保存，该对象已移出当前筛选', { exact: true }).waitFor()
+  const resumedPoll = await page.waitForResponse(response => objectRead(response.request()) && response.ok())
+  assert.equal((await resumedPoll.json()).data.objects.find(object => object.id === fixtureObjects[4].id)?.reference_state, 'ready')
   await page.unroute(objectRoute)
   await page.setViewportSize({ width: 1440, height: 960 })
   await page.goto(management)
