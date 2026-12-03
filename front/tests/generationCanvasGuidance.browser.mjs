@@ -187,7 +187,23 @@ try {
     assert.equal(await card.evaluate(element => element.scrollWidth <= element.clientWidth), true)
     await checkAcceptanceEntry()
     await card.screenshot({ path: join(output, id + '-acceptance-mobile.png') })
+    if (id === 'movement') {
+      // A real header tooltip can still be leaving while the viewport narrows.
+      await page.setViewportSize({ width: 1440, height: 1000 })
+      await card.locator('xpath=self::*[@data-narrow="false"]').waitFor()
+      await card.getByRole('button', { name: '关闭详情', exact: true }).hover()
+      const closeHint = page.getByRole('tooltip').filter({ hasText: '关闭详情' })
+      await closeHint.waitFor()
+      await card.screenshot({ path: join(output, 'movement-tooltip-desktop.png') })
+      await page.setViewportSize({ width: 390, height: 844 })
+      const geometry = await card.evaluate(element => ({ scrollWidth: element.scrollWidth, clientWidth: element.clientWidth }))
+      console.log('movement close tooltip resize', JSON.stringify(geometry))
+      assert.equal(geometry.scrollWidth <= geometry.clientWidth, true, 'leaving header tooltip must not expand the narrow editor')
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true, 'leaving tooltip must not expand the viewport')
+      await card.screenshot({ path: join(output, 'movement-tooltip-mobile.png') })
+    }
     await closeCanvasDetails(page)
+    if (id === 'movement') await page.getByRole('tooltip').filter({ hasText: '关闭详情' }).waitFor({ state: 'hidden' })
     await page.setViewportSize({ width: 1440, height: 1000 })
   }
   // Restore a pre-upgrade local draft. Cleanup is outside edit history and cannot be undone.
