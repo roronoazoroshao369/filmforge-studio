@@ -33,3 +33,9 @@ Ensure direct main pushes touching the same relevant paths as PRs trigger existi
 - 2026-12-03 — Actual CI first runs 47019002819 commit success, 47019002866 frontend failure (typecheck success; browser preflight PASS then system Python missing uvicorn). RED/GREEN exact interpreter/channel contract and local independent-canvas reproduction PASS; root25, review0 Critical/Important. Re-trigger PR normal push, no merge until real CI succeeds. #69 remains in progress. See P1 evidence.
 
 - 2026-12-03 — Actual interpreter-fix checks 47020188955 commit success; 47020188905 typecheck success and live browser 18/167 cases passed at 8m, previous uvicorn failure resolved. Sequential 20min CI budget inadequate at measured throughput; partition entire default manifest into 16 isolated shards, no case weakening; exact union RED/GREEN, visual gate retained. Actual new matrix CI and merge pending. #69 remains in progress.
+
+- 2026-12-03 — Actual matrix Frontend checks 47022011088 on 5566a73b (Commit messages success47022011023, typecheck success) has 3 shards success, 12 failed, 1 dependency installation pending at checkpoint. Exact 78/167 unique browser cases passed, 12 failed, 77 unobserved. Real runtime and environment blockers documented in P1 evidence. No merge, no ticket closure.
+
+- 2026-12-03 — Four media fixture FFmpeg portability cases PASS locally; prompt PASS, provider and interaction-combinations still RED later. Local cumulative 51/167 unique PASS; no assertions removed or action/case budgets increased. #69 remains in progress; no P1 merge.
+
+- 2026-12-03 — Matrix 47022011088 terminal failure; shard4 cancelled during media tool install after20m17s, no browser case; exact count78 PASS/12 FAIL/77 unobserved. Final root26/unit182/lint/typecheck PASS; #69 remains in progress, recheck all applicable CI on the new portability delivery SHA.

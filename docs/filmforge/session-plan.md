@@ -105,3 +105,9 @@ Dirty/diverged main: preserve user commits. Stale handoff: verify against source
 P1 actual CI enabled: first frontend run 47019002866 browser failed missing uvicorn in fixture system Python, typecheck/commit checks success. Correct explicit synchronized venv and installed Chromium, guard RED/GREEN, local fixture pass; verify exact new PR CI and integrate P1 before P2. Do not bypass any gate or alter non-CI workflow disable states.
 
 P1 sequential GitHub browser CI progressed 18/167 at 8m, prior uvicorn fixed. Partition default all into 16 exact shards, strict per-case and existing 20min job limits, visual evidence gate retained; verify every applicable CI job for exact PR head and resolve real RED before merge. Local performance-design4/4 PASS and associations synchronization RED/GREEN. No P2 before verified main integration.
+
+P1 actual matrix 47022011088 revealed real blockers after 16 jobs scheduled. Resolve bounded CI portability/navigation and isolated MySQL, then behavior failures with detached baseline evidence and exact assertions; allow CI completion without false greens, preserve owner QA. See current master and P1 evidence; no P2 until verified P1 merge.
+
+P1 follow-up: four media fixtures PASS on portable FFmpeg PATH, prompt PASS; provider/interaction-combinations advanced past navigation but fail later assertions. Local cumulative 51/167, independent review 0 Critical/Important introduced. No full suite claim; remaining CI failures are integration blockers.
+
+Matrix run 47022011088 terminal FAILURE: 3/16 shards success, 12 failure, 1 cancelled in dependency installation; 78 PASS/12 FAIL/77 unobserved of 167. No CI visual gate result. Root26/unit182/lint/typecheck PASS on final portability diff. P1 PARTIAL, no merge or P2. Recheck exact current PR CI after push.

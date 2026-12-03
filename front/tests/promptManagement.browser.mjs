@@ -35,6 +35,7 @@ try {
   browser = await chromium.launch({ headless: true, channel: process.env.PLAYWRIGHT_CHANNEL })
   const page = await browser.newPage({ locale: 'zh-CN', reducedMotion: 'reduce', viewport: { width: 1366, height: 768 } })
   page.setDefaultTimeout(6000)
+  page.setDefaultNavigationTimeout(20000)
   await page.addInitScript(() => {
     window.__ENV = { BACKEND_URL: location.origin }
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: async text => { window.copiedPromptJson = text } } })

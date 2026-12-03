@@ -48,6 +48,7 @@ try {
     assert.ok(seeded.ok,await seeded.text())
     const isolated=await browser.newContext({viewport:{width:1920,height:790},...contextOptions})
     page=await isolated.newPage();page.setDefaultTimeout(6000)
+    page.setDefaultNavigationTimeout(20000)
     const prepared=await prepare?.(fixture.id)
     await page.addInitScript(({key})=>{window.__ENV={BACKEND_URL:location.origin};localStorage.setItem(key,JSON.stringify({schema:1,positions:{place:{x:innerWidth<700?120:400,y:innerWidth<700?300:250},other:{x:1000,y:250},director:{x:1800,y:250}},sizes:{},transform:{x:0,y:0,scale:.8}}))},{key:`jellyfish:generation-layout:canvas-project:${fixture.id}:view:canvas`})
     await page.goto(`http://127.0.0.1:4630${storyboardCanvasPath(fixture)}`)
