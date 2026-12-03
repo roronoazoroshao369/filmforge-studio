@@ -73,8 +73,20 @@ try {
   const inputs = page.getByRole('region', { name: '已保存直接输入' })
   await inputs.getByText('预览 @图片3', { exact: true }).click()
   assert.equal((await (await fetch(`${base}/${canvas.id}`)).json()).data.document.cards.find(item => item.id === 'consumer').input_bindings.length, 0)
+  // A saved revision refresh can disable an unbound candidate during a pointer gesture.
+  const waitAdoptionRefresh = async (label, expected) => {
+    await inputs.getByRole('button', { name: `取消采用 ${label}`, exact: true }).waitFor()
+    await page.getByRole('status', { name: '画布保存状态', exact: true }).filter({ hasText: '已保存' }).waitFor()
+    const saved = (await (await fetch(`${base}/${canvas.id}`)).json()).data
+    assert.deepEqual(saved.document.cards.find(item => item.id === 'consumer').input_bindings.map(item => [item.source.card_id, item.source.port_id, item.source.position]), expected)
+    await inputs.getByText(`已保存 revision ${saved.revision} · 本地修改保存后更新`, { exact: true }).waitFor()
+  }
   await inputs.getByRole('button', { name: '采用 @图片3', exact: true }).click()
+  await waitAdoptionRefresh('@图片3', [['m', 'image', 2]])
+  await inputs.getByRole('button', { name: '采用 @文本1', exact: true }).and(page.locator(':enabled')).waitFor()
   await inputs.getByRole('button', { name: '采用 @文本1', exact: true }).click()
+  await waitAdoptionRefresh('@文本1', [['m', 'image', 2], ['text', 'text', 0]])
+  await inputs.getByRole('button', { name: '采用 @图片1', exact: true }).and(page.locator(':enabled')).waitFor()
   await inputs.getByRole('button', { name: '采用 @图片1', exact: true }).click()
   await inputs.getByRole('button', { name: '前移 @图片1', exact: true }).click()
   await inputs.getByRole('button', { name: '前移 @图片1', exact: true }).click()
