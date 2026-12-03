@@ -29,6 +29,8 @@ pnpm --dir front run test:browser
 
 CI 的 `test:unit` 阶段检查清单，通过后浏览器阶段将默认 `all` 按 `--shard i/n` 分成 16 个独立 runner 作业（i 从 1 开始）。固定清单顺序轮分，所有分片的并集恰好覆盖一次默认用例，保留原文件、端口、用例超时和每个作业的 20 分钟预算；分片失败不取消其他分片。four-card visual verifier 在包含该用例的分片运行，证据 artifact 名为 `workbench-browser-evidence-<shard>`。本地默认仍串行运行完整 all；`workbench` 已包含 `chapter-list-editor` 和 `scene-canvas-legacy-routes`。
 
+CI 通过 `run-ci-browser.sh` 读取实际分片清单，仅为包含 `generation-canvas-selection` 的分片创建独立 MySQL 容器（与现有 compose 一致的 mysql:9.0）。随机凭据只存在于本次 runner，端口仅绑定 127.0.0.1，库名为 jellyfish_check_browser；真实 TCP 查询校验库、非 root 用户、事务隔离级别和版本后才运行原分片。退出时清理本次容器并保留测试失败状态。其他分片不启动 MySQL。本地此用例仍需显式提供独立 JELLYFISH_TEST_MYSQL_URL，禁止复用应用库。
+
 `test:browser` 先调用现有 preflight，再运行清单中的用例；清单是文件、端口与超时的唯一登记处。所有用例串行执行，启动前检查声明端口，端口占用时停止且不终止占用者。端口检查不是系统级端口预留；请勿另外并行启动使用相同端口的脚本。
 
 ```bash

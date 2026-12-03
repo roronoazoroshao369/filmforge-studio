@@ -53,7 +53,7 @@ test('frontend browser CI schedules every shard and retains the visual evidence 
   assert.deepEqual(matrix.split(',').map(Number), Array.from({ length: 16 }, (_, i) => i + 1));
   assert.match(browser, /^      fail-fast: false$/m);
   assert.match(browser, /^      BROWSER_SHARD: \$\{\{ matrix\.shard \}\}\/16$/m);
-  assert.match(browser, /run test:browser --shard "\$BROWSER_SHARD"/);
+  assert.match(browser, /run: bash front\/tests\/run-ci-browser\.sh "/);
   assert.match(browser, /--shard "\$BROWSER_SHARD" --list/);
   assert.match(browser, /generation-canvas-four-card-acceptance/);
   assert.match(browser, /node front\/scripts\/visual-evidence.mjs/);

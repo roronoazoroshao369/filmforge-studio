@@ -81,7 +81,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg
       - name: Workbench and graph browser regressions
-        run: pnpm --dir front run test:browser --shard "$BROWSER_SHARD" --output "${{ github.workspace }}/front/test-results/ci-browser"
+        run: bash front/tests/run-ci-browser.sh "${{ github.workspace }}/front/test-results/ci-browser"
       - name: Verify four-card visual evidence
         run: |
           case_list=$(node front/tests/run-browser.mjs --shard "$BROWSER_SHARD" --list)
