@@ -258,7 +258,11 @@ try {
   await page.getByRole('menuitem',{name:'基础卡',exact:true}).focus();await page.keyboard.press('Space')
   await page.getByRole('menuitem',{name:'文本卡',exact:true}).waitFor()
   await page.keyboard.press('Escape');await page.keyboard.press('Escape')
+  await page.getByRole('menuitem',{name:'基础卡',exact:true}).waitFor({state:'hidden'})
   const rootBox=await menu.boundingBox()
+  // Escape closes the submenu without moving the pointer. Leave the trigger before testing a fresh hover.
+  await menu.getByRole('menuitem',{name:'粘贴',exact:true}).hover()
+  assert.equal(await menu.getByRole('menuitem',{name:'新建节点',exact:true}).evaluate(el=>el.matches(':hover')),false,'pointer leaves the closed submenu trigger')
   await menu.getByRole('menuitem',{name:'新建节点',exact:true}).hover()
   await page.getByRole('menuitem',{name:'基础卡',exact:true}).waitFor()
   assert.deepEqual(await menu.boundingBox(),rootBox,'opening the category popup never resizes or moves its parent')
