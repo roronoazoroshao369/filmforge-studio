@@ -105,6 +105,9 @@ try {
   assert.equal(await card.getByRole('textbox', { name: '对白正文内容', exact: true }).innerText(), '请等一等')
   await page.screenshot({ path: join(output, 'dialogue-desktop.png'), fullPage: true })
   await page.setViewportSize({ width: 390, height: 844 })
+  await page.locator('.wb-details:visible[data-narrow="true"][aria-modal="true"]').waitFor()
+  // A leaving desktop tooltip retains its old coordinates until the exit animation finishes.
+  await card.locator('.ant-tooltip:visible').first().waitFor({ state: 'hidden' })
   assert.equal(await card.evaluate(element => element.scrollWidth <= element.clientWidth), true)
   await page.screenshot({ path: join(output, 'dialogue-mobile.png'), fullPage: true })
   console.log('Dialogue sound browser passed; evidence:', output)

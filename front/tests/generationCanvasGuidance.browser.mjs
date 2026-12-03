@@ -229,6 +229,9 @@ try {
   await assertCleaned()
   await page.getByRole('button', { name: '撤销操作', exact: true }).click()
   await poll(state => state.document.cards.find(item => item.id === 'blank').name === '补充名称后的验收')
+  // The server revision can be visible before the browser has accepted its save receipt.
+  await page.getByRole('status', { name: '画布保存状态', exact: true }).filter({ hasText: /^已保存$/ }).waitFor()
+  assert.equal(await page.evaluate(id => localStorage.getItem(`jellyfish:generation:canvas-project:${id}:recovery`), canvas.id), null, 'confirmed save clears the recovery record before reload')
   await page.reload()
   await assertCleaned()
   await openCanvasCard(page, 'shot')
