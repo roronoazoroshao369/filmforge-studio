@@ -66,7 +66,15 @@ try {
   await open('legacy')
   const legacy = detail.getByRole('textbox',{name:'表演适用说明内容',exact:true})
   await legacy.press('End'); await legacy.press(' '); await legacy.pressSequentially('补充')
-  await poll(s=>s.document.cards.find(card=>card.id==='legacy').applicability.document?.segments.some(part=>part.kind==='text'&&part.literal))
+  // The first space may autosave before the final edit; reload only the confirmed complete literal.
+  const expectedLegacyText = original.applicability.text + ' 补充'
+  await poll(s=>{
+    const field = s.document.cards.find(card=>card.id==='legacy').applicability
+    const segments = field.document?.segments
+    return field.text===expectedLegacyText && segments?.some(part=>part.kind==='text'&&part.literal)
+      && segments.every(part=>part.kind==='text') && segments.map(part=>part.text).join('')===expectedLegacyText
+  })
+  await page.getByRole('status',{name:'画布保存状态',exact:true}).filter({hasText:'已保存'}).waitFor()
   await close(); await page.reload(); await open('legacy')
   await legacy.press('End'); await legacy.press(' '); await legacy.press('@')
   await page.getByRole('option',{name:'@图片1',exact:true}).click()
