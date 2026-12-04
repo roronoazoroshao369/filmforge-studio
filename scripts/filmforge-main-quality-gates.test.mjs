@@ -59,3 +59,11 @@ test('frontend browser CI schedules every shard and retains the visual evidence 
   assert.match(browser, /node front\/scripts\/visual-evidence.mjs/);
   assert.match(browser, /name: workbench-browser-evidence-\$\{\{ matrix\.shard \}\}/);
 });
+
+test('backend pytest CI installs media tools and requires media preflight before running the full suite', () => {
+  const source = readFileSync(new URL('../.github/workflows/backend-tests.yml', import.meta.url), 'utf8');
+  const steps = /^    steps:\n([\s\S]*)/m.exec(source)?.[1];
+  assert.ok(steps, 'missing pytest job steps');
+  assert.match(steps, /run: uv sync --group dev\n\n      - name: Install media tools\n        run: \|\n          sudo apt-get update\n          sudo apt-get install -y ffmpeg\n\n      - name: Check test environment\n        run: uv run python -m tests\.preflight --media\n\n      - name: Run tests\n        run: uv run pytest -q\s*$/, 'install ffmpeg (including ffprobe), require media preflight, then run unfiltered pytest');
+  assert.doesNotMatch(source, /^\s+continue-on-error:/m);
+});
