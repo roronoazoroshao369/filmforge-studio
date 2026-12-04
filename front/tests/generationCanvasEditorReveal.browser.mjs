@@ -36,6 +36,13 @@ try {
   page.on('console', message => { if (message.type() === 'error') console.log('BROWSER ERROR', message.text()) })
   page.on('pageerror', error => console.log('PAGE ERROR', error.message))
   await page.addInitScript(() => { window.__ENV = { BACKEND_URL: window.location.origin } })
+  // Load the cold Vite module graph in the setup context, before measuring
+  // reveal behavior in fresh, independently seeded probe contexts.
+  const setupResponse = await page.goto('http://127.0.0.1:4631/')
+  assert.equal(setupResponse?.status(), 200)
+  await page.locator('.home-page .home-production-primary').waitFor()
+  await context.close()
+  assert.equal(browser.contexts().length, 0, 'setup context is released before reveal probes')
   const request = async (path, body) => {
     const response = await fetch(api + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : undefined)
     assert.ok(response.ok, await response.clone().text()); return (await response.json()).data
