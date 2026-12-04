@@ -243,7 +243,8 @@ export function CanvasCardEditor({ title, editableTitle = false, typeLabel = tit
         <div ref={setHeader} className="generation-editor-tools" />
         {modal && layoutAction}
         {desktop && !forceModal && <WorkbenchIconButton variant="quiet" label={expanded ? uiText("收起详情") : uiText("展开详情")} icon={expanded ? <ShrinkOutlined /> : <ExpandOutlined />} onClick={() => setExpanded(value=>!value)} />}
-        {(!desktop || !material) && <WorkbenchIconButton style={!desktop && formLayout ? { minWidth: 44, minHeight: 44 } : undefined} variant="quiet" label={uiText("关闭详情")} icon={<CloseOutlined />} onClick={() => desktop && expanded && !forceModal ? setExpanded(false) : dismiss.current()} />}
+        {/* 非交互关闭提示可跨越详情边界；避免收窄时退出动画撑宽编辑器，隐藏时卸载提示。 */}
+        {visible && (!desktop || !material) && <WorkbenchIconButton tooltipContainer={trigger => trigger.ownerDocument.body} style={!desktop && formLayout ? { minWidth: 44, minHeight: 44 } : undefined} variant="quiet" label={uiText("关闭详情")} icon={<CloseOutlined />} onClick={() => desktop && expanded && !forceModal ? setExpanded(false) : dismiss.current()} />}
       </header>
       <div className="wb-details-body">{diagnosticSerial !== undefined && unavailableDiagnostic === diagnosticSerial && <p role="status">{uiText("原问题位置当前不可用，已打开相关卡片。")}</p>}{/* 隐藏时保留页脚宿主，避免 portal 重建导致媒体选择状态丢失。 */}<CanvasEditorTitle.Provider value={{ host: titleHost, open: visible, typeLabel }}><CanvasEditorHeader.Provider value={header}><CanvasEditorFooter.Provider value={footer}><WorkbenchReadingContext.Provider value>{sourceFocus && sourceNotice?.serial === sourceFocus.serial && <div role="status">{sourceNotice.message}</div>}{children}</WorkbenchReadingContext.Provider></CanvasEditorFooter.Provider></CanvasEditorHeader.Provider></CanvasEditorTitle.Provider></div>
       <div ref={setFooter} className="generation-editor-actions" />

@@ -1,8 +1,8 @@
 {
-  "title": "Jellyfish",
+  "title": "FilmForge Studio",
   "subtitle": "AI Short-form Studio",
-  "welcome": "Welcome to Jellyfish",
-  "brandHome": "Jellyfish Home",
+  "welcome": "Welcome to FilmForge Studio",
+  "brandHome": "FilmForge Studio Home",
   "accountMenu": "User and language settings",
   "languageMenu": "Language",
   "primaryNavigation": "Main navigation",
@@ -17,7 +17,7 @@
     "dark": "Classic dark",
     "mist": "Mist Blue Gradient",
     "solid": "Mist Blue Solid"
-},
+  },
   "menu": {
     "home": "Home",
     "canvases": "Canvas",
@@ -34,6 +34,9 @@
     "zh": "简体中文",
     "en": "English",
     "vi": "Tiếng Việt"
+  },
+  "productionHome": {
+    "title": "Production home",
+    "assets": "Asset library"
   }
 }
-

@@ -29,14 +29,21 @@ const freePort = port => new Promise((accept, reject) => {
 async function main() {
   const manifestPath = resolve(option('--manifest') || join(front, 'tests/browser-suites.json'))
   const requestedOutput = option('--output')
+  const shard = option('--shard')
   const list = args.includes('--list')
   if (list) args.splice(args.indexOf('--list'), 1)
-  if (args.length > 1 || args.some(arg => arg.startsWith('--'))) throw new Error('用法：run-browser.mjs [all|套件|用例] [--list] [--manifest 文件] [--output 目录]')
+  if (args.length > 1 || args.some(arg => arg.startsWith('--'))) throw new Error('用法：run-browser.mjs [all|套件|用例] [--list] [--manifest 文件] [--output 目录] [--shard i/n]')
   const manifest = JSON.parse(await readFile(manifestPath, 'utf8'))
   const selection = args[0] || 'all'
-  const names = selection === 'all' ? [...new Set(Object.values(manifest.suites).flat())]
+  let names = selection === 'all' ? [...new Set(Object.values(manifest.suites).flat())]
     : manifest.suites[selection] || (manifest.cases[selection] ? [selection] : undefined)
   if (!names?.length || typeof manifest.preflight !== 'string') throw new Error(`未知或无效套件：${selection}`)
+  if (shard !== undefined) {
+    const match = /^([1-9]\d*)\/([1-9]\d*)$/.exec(shard)
+    const index = Number(match?.[1]), total = Number(match?.[2])
+    if (selection !== 'all' || !Number.isSafeInteger(index) || !Number.isSafeInteger(total) || index > total || total > names.length) throw new Error(`无效分片：${shard}`)
+    names = names.filter((_, position) => position % total === index - 1)
+  }
   const cases = names.map(name => {
     const item = manifest.cases[name]
     if (!/^[a-z0-9-]+$/.test(name) || typeof item?.file !== 'string' || !Array.isArray(item.ports) ||

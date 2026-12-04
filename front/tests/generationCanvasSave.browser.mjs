@@ -245,6 +245,9 @@ try {
 
   await selectCanvasByName(page, '第一张独立画布 B')
   await openCanvasCard(page, first.document.cards[0].id)
+  // Install before navigation so the editor's periodic clock can be controlled
+  // only during the explicit unknown-receipt/recovery/manual-save scenario.
+  await page.clock.install()
   await page.reload()
 
   await page.locator('.canvas-sequence-name').filter({ hasText: '第一张独立画布 B' }).waitFor()
@@ -255,29 +258,64 @@ try {
   assert.equal(second.document.cards[0].text, '')
   assert.equal(second.document.name, '第二张独立画布')
   // Unknown reply: the server committed A, the client kept B and the original request.
-  let unknownRequest
-  await page.route(`**/generation-canvases/${firstId}?project_id=`, async route => {
-    if (route.request().method() !== 'PUT') return route.continue()
-    unknownRequest = route.request().postDataJSON()
-    await route.fetch()
-    await route.abort('failed')
-  })
-  await page.getByRole('textbox', { name: '文本内容', exact: true }).fill('回执丢失 A')
-  await page.getByRole('button', { name: '保存画布' }).click()
-  await page.getByRole('alert').getByText('请求结果未知，请重试核实原请求', { exact: true }).waitFor()
-  await page.getByRole('textbox', { name: '文本内容', exact: true }).fill('回执之后输入 B')
-  await page.unroute(`**/generation-canvases/${firstId}?project_id=`)
-  page.once('dialog', dialog => dialog.accept())
-  await page.reload()
-  await page.getByRole('button', { name: '恢复本地内容' }).click()
-  await page.getByRole('button', { name: '恢复本地内容' }).waitFor({ state: 'hidden' })
-  await openCanvasCard(page, first.document.cards[0].id)
-  assert.equal(await page.getByRole('textbox', { name: '文本内容', exact: true }).inputValue(), '回执之后输入 B')
-  assert.equal((await (await fetch(`${base}/${firstId}`)).json()).data.document.cards[0].text, '回执丢失 A')
-  await page.getByRole('button', { name: '保存画布' }).click()
-  await page.getByRole('status', { name: '画布保存状态' }).filter({ hasText: '已保存' }).waitFor()
-  assert.equal((await (await fetch(`${base}/${firstId}`)).json()).data.revision, first.revision + 2)
-  assert.equal(unknownRequest.expected_revision, first.revision)
+  // Periodic autosave is deliberately held for this manual-save scenario: after
+  // Restore the native 1000ms interval can otherwise save B before the assertion.
+  // The separate Autosave case exercises the native clock, including unknown replies.
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000)
+  const targetSave = request => request.method() === 'PUT' && new URL(request.url()).pathname.endsWith('/' + firstId)
+  const writes = []
+  const recordWrite = request => { if (targetSave(request)) writes.push(request.postDataJSON()) }
+  page.on('request', recordWrite)
+  try {
+    let unknownRequest, unknownResponse
+    await page.route(`**/generation-canvases/${firstId}?project_id=`, async route => {
+      if (route.request().method() !== 'PUT') return route.continue()
+      unknownRequest = route.request().postDataJSON()
+      const response = await route.fetch()
+      unknownResponse = { status: response.status(), receipt: (await response.json()).data }
+      await route.abort('failed')
+    })
+    await page.getByRole('textbox', { name: '文本内容', exact: true }).fill('回执丢失 A')
+    await page.getByRole('button', { name: '保存画布' }).click()
+    await page.getByRole('alert').getByText('请求结果未知，请重试核实原请求', { exact: true }).waitFor()
+    assert.equal(unknownResponse.status, 200)
+    assert.deepEqual(unknownResponse.receipt, { request_id: unknownRequest.request_id, canvas_id: firstId, revision: first.revision + 1 })
+    await page.getByRole('textbox', { name: '文本内容', exact: true }).fill('回执之后输入 B')
+    await page.unroute(`**/generation-canvases/${firstId}?project_id=`)
+    page.once('dialog', dialog => dialog.accept())
+    await page.reload()
+    const replayResponse = page.waitForResponse(response => targetSave(response.request()))
+    await page.getByRole('button', { name: '恢复本地内容' }).click()
+    const replay = await replayResponse
+    assert.equal(replay.status(), 200)
+    assert.deepEqual(replay.request().postDataJSON(), unknownRequest)
+    assert.deepEqual((await replay.json()).data, unknownResponse.receipt)
+    // Restore completes the real read and leaves B dirty. Allow the exit
+    // motion to finish within the new page's first 1000ms autosave interval.
+    await page.getByRole('status', { name: '画布保存状态' }).filter({ hasText: '待保存' }).waitFor()
+    await page.clock.runFor(500)
+    await page.getByRole('button', { name: '恢复本地内容' }).waitFor({ state: 'hidden' })
+    await openCanvasCard(page, first.document.cards[0].id)
+    assert.equal(await page.getByRole('textbox', { name: '文本内容', exact: true }).inputValue(), '回执之后输入 B')
+    assert.equal((await (await fetch(`${base}/${firstId}`)).json()).data.document.cards[0].text, '回执丢失 A')
+    assert.deepEqual(writes, [unknownRequest, unknownRequest], 'recovery verifies A without saving B')
+    const manualResponse = page.waitForResponse(response => targetSave(response.request()))
+    await page.getByRole('button', { name: '保存画布' }).click()
+    const manual = await manualResponse
+    assert.equal(manual.status(), 200)
+    assert.equal(writes.length, 3)
+    const newer = manual.request().postDataJSON()
+    assert.notEqual(newer.request_id, unknownRequest.request_id)
+    assert.equal(newer.expected_revision, first.revision + 1)
+    assert.equal(newer.document.cards[0].text, '回执之后输入 B')
+    assert.deepEqual((await manual.json()).data, { request_id: newer.request_id, canvas_id: firstId, revision: first.revision + 2 })
+    await page.getByRole('status', { name: '画布保存状态' }).filter({ hasText: '已保存' }).waitFor()
+    assert.equal((await (await fetch(`${base}/${firstId}`)).json()).data.revision, first.revision + 2)
+    assert.equal(unknownRequest.expected_revision, first.revision)
+  } finally {
+    page.off('request', recordWrite)
+    await page.clock.resume()
+  }
 
   // External CAS conflict must retain current input until the user explicitly resolves it.
   const external = (await (await fetch(`${base}/${firstId}`)).json()).data

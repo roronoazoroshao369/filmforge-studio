@@ -305,12 +305,12 @@ try {
 
   await card.getByRole('link', { name: '长安夜行', exact: true }).press('Enter')
   await page.waitForURL(url => url.pathname === '/projects/p1')
-  await page.getByRole('heading', { name: '当前制作' }).waitFor()
+  await page.getByRole('heading', { name: '章节制作', exact: true, level: 2 }).waitFor()
   for (const [id, name] of [['p2', '雨停以前'], ['p3', '轨道尽头'], ['p4', longProjectName]]) {
     await visitProjects()
     await projectCard(name).getByRole('link', { name, exact: true }).click()
     await page.waitForURL(url => url.pathname === `/projects/${id}` && url.searchParams.get('tab') === 'dashboard')
-    await page.getByRole('heading', { name: '当前制作' }).waitFor()
+    await page.getByRole('heading', { name: '章节制作', exact: true, level: 2 }).waitFor()
   }
 
   failProjects = true

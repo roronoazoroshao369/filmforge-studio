@@ -21,6 +21,12 @@ export function CanvasContextMenu({ x, y, card, actions, catalog, onAdd, onClose
   const sessionClass = `generation-context-session-${useId().replace(/:/g, '')}`
   const narrow = window.innerWidth < 760
   const [openKeys, setOpenKeys] = useState<string[]>([])
+  const openKeysRef = useRef<string[]>([])
+  // Native keyboard events may arrive before React commits the preceding menu update.
+  const updateOpenKeys = useCallback((keys: string[]) => {
+    openKeysRef.current = keys
+    setOpenKeys(keys)
+  }, [])
   const [path, setPath] = useState<string[]>([])
   const scrollPositions = useRef<Record<string, number>>({})
   const returnFocus = useRef<string>()
@@ -57,8 +63,8 @@ export function CanvasContextMenu({ x, y, card, actions, catalog, onAdd, onClose
     else if (!entry.children) { onClose(); entry.run() }
   }
   useLayoutEffect(() => {
-    setOpenKeys([]); setPath([]); scrollPositions.current = {}; returnFocus.current = undefined
-  }, [x, y, card])
+    updateOpenKeys([]); setPath([]); scrollPositions.current = {}; returnFocus.current = undefined
+  }, [x, y, card, updateOpenKeys])
   useLayoutEffect(() => {
     const element = host.current!
     element.style.left = `${Math.max(8, Math.min(x, window.innerWidth - element.offsetWidth - 8))}px`
@@ -110,9 +116,11 @@ export function CanvasContextMenu({ x, y, card, actions, catalog, onAdd, onClose
       if (event.key === 'Escape' || narrow && event.key === 'ArrowLeft') {
         event.preventDefault(); event.stopImmediatePropagation()
         if (narrow && path.length) back()
-        else if (!narrow && openKeys.length) {
-          const parent = openKeys[openKeys.length - 1]; setOpenKeys(openKeys.slice(0, -1))
-          requestAnimationFrame(() => focusItem(parent))
+        else if (!narrow && openKeysRef.current.length) {
+          const keys = openKeysRef.current
+          const parent = keys[keys.length - 1], next = keys.slice(0, -1)
+          updateOpenKeys(next)
+          requestAnimationFrame(() => { if (openKeysRef.current === next) focusItem(parent) })
         } else if (event.key === 'Escape') onClose()
         return
       }
@@ -142,7 +150,7 @@ export function CanvasContextMenu({ x, y, card, actions, catalog, onAdd, onClose
     const item = { key: entry.key, icon: entry.icon && <span aria-hidden>{entry.icon}</span>, disabled: !!entry.reason, danger: entry.danger,
       title: entry.reason || '', 'aria-label': entry.label, 'aria-description': entry.reason, 'data-context-key': entry.key,
       label: <span className="generation-context-label"><span>{entry.label}</span>{entry.shortcut && <small>{entry.shortcut}</small>}{narrow && entry.children && <small aria-hidden>›</small>}</span>,
-      ...(!narrow && entry.children ? { children: items(entry.children, [...parents, entry.key]), onTitleClick: () => { if (!entry.reason) setOpenKeys([...parents, entry.key]) }, popupClassName: `generation-context-popup ${sessionClass}`, popupOffset: [4, 0] as [number, number] } : {}),
+      ...(!narrow && entry.children ? { children: items(entry.children, [...parents, entry.key]), onTitleClick: () => { if (!entry.reason) updateOpenKeys([...parents, entry.key]) }, popupClassName: `generation-context-popup ${sessionClass}`, popupOffset: [4, 0] as [number, number] } : {}),
     }
     return [...(entry.danger && index ? [{ type: 'divider' as const, key: `before:${entry.key}` }] : []), item, ...(entry.dividerAfter ? [{ type: 'divider' as const, key: `after:${entry.key}` }] : [])]
   })
@@ -155,7 +163,7 @@ export function CanvasContextMenu({ x, y, card, actions, catalog, onAdd, onClose
     <div ref={host} tabIndex={-1} className={`generation-context-host ${sessionClass}`} data-narrow={narrow} style={{ left: x, top: y }} onContextMenu={event => event.preventDefault()}>
       {narrow && path.length > 0 && <Button type="text" className="generation-context-back" aria-label={uiText("返回上一级")} icon={<LeftOutlined />} onClick={back}>{uiText("返回上一级")}<span>{find(path[path.length - 1])?.label}</span></Button>}
       <Menu ref={menuRef} theme={dark ? 'dark' : 'light'} mode="vertical" className="generation-context-menu" aria-label={card ? uiText("卡片右键菜单") : uiText("画布右键菜单")} selectable={false} items={items(entries)}
-        openKeys={narrow ? [] : openKeys} onOpenChange={keys => setOpenKeys(keys)} onClick={({ key }) => activate(key)}
+        openKeys={narrow ? [] : openKeys} onOpenChange={updateOpenKeys} onClick={({ key }) => activate(key)}
         subMenuOpenDelay={0.12} subMenuCloseDelay={0.2} getPopupContainer={() => portalHost} />
     </div>
   </ConfigProvider>, portalHost)

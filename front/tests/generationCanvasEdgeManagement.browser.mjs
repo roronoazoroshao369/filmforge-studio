@@ -13,7 +13,7 @@ const { chromium } = createRequire(import.meta.url)('playwright')
 const root = fileURLToPath(new URL('..', import.meta.url))
 const output = await browserOutput('jellyfish-generation-canvas-video-')
 const fixture = join(output, 'audio-video.mp4')
-execFileSync('/opt/homebrew/bin/ffmpeg', ['-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', 'color=c=blue:s=160x90:d=1', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=1', '-c:v', 'libx264', '-c:a', 'aac', '-shortest', '-y', fixture])
+execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', 'color=c=blue:s=160x90:d=1', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=1', '-c:v', 'libx264', '-c:a', 'aac', '-shortest', '-y', fixture])
 const api = 'http://127.0.0.1:8481', base = `${api}/api/v1/studio/generation-canvases`
 const backend = spawn('uv', ['run', '--no-sync', 'python', '-m', 'tests.generation_canvas_video_browser_server'], {
   cwd: join(root, '../backend'), env: { ...process.env, PYTHONPATH: join(root, '../backend'), UV_CACHE_DIR: '/tmp/jellyfish-uv-cache', CANVAS_BROWSER_DATABASE: join(output, 'browser.sqlite'), CANVAS_BROWSER_MEDIA_STORAGE: join(output, 'media'), CANVAS_BROWSER_PORT: '8481', CANVAS_VIDEO_FIXTURE: fixture }, stdio: ['ignore', 'pipe', 'pipe'],
@@ -124,7 +124,22 @@ try {
   assert.ok(iconBounds.width >= 22 && iconBounds.width <= 28, 'scissors remain a readable small icon')
   assert.ok(actionBounds.width <= 44 && actionBounds.height <= 44, 'selected wire only shows a compact scissors control')
   assert.ok(Math.abs(actionBounds.x + actionBounds.width / 2 - hoverPoint.x) < 24 && Math.abs(actionBounds.y + actionBounds.height / 2 - hoverPoint.y) < 24, 'scissors stay on clicked wire position')
+  const purposeHint = page.getByRole('tooltip').getByText('来源候选 · 在接收卡选择用途', {exact:true})
+  await inspector.getByRole('button', { name: '断开此连接', exact: true }).hover()
+  // Exercise a fully open tooltip: AntD uses delayed hover leave and exit motion.
+  await page.waitForFunction(() => {
+    const owner = document.querySelector('.generation-edge-inspector > span')
+    const hint = [...document.querySelectorAll('.generation-edge-hint strong')].find(element => element.textContent === '来源候选 · 在接收卡选择用途')?.closest('.ant-tooltip')
+    return owner?.matches(':hover') && owner.classList.contains('ant-tooltip-open') && hint &&
+      hint.getBoundingClientRect().width > 0 && Number(getComputedStyle(hint).opacity) === 1 &&
+      !hint.getAnimations().some(animation => animation.playState === 'running' || animation.pending)
+  })
   await page.mouse.move(1300,800)
+  await page.waitForFunction(() => {
+    const owner = document.querySelector('.generation-edge-inspector > span')
+    return owner && !owner.matches(':hover') && !owner.contains(document.activeElement) && !owner.classList.contains('ant-tooltip-open')
+  })
+  await purposeHint.waitFor({state:'hidden'})
   assert.equal(await page.getByRole('tooltip').getByText('来源候选 · 在接收卡选择用途', {exact:true}).isVisible(), false, 'purpose is not permanently shown beside scissors')
   await inspector.getByRole('button', { name: '断开此连接', exact: true }).hover()
   assert.equal(await inspector.isVisible(), true, 'moving to scissors preserves the action')

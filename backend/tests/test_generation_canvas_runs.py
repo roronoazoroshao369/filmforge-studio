@@ -314,6 +314,88 @@ async def test_mysql_same_receipt_and_overlap_admission_are_atomic(runtime):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize('runtime', ['app-handler'], indirect=True)
+async def test_stream_disconnect_during_database_read_releases_next_sequence_write(runtime, monkeypatch):
+    """A disconnected SSE client must not strand a native SQLite read cursor."""
+    from hashlib import sha256
+    from urllib.parse import urlsplit
+    from uuid import uuid4
+    import aiosqlite
+
+    chapter_id = uuid4().hex
+    source = 'Isolated scene after stream disconnect.'
+    chapter = await runtime.client.post('/api/v1/studio/chapters', json={
+        'id': chapter_id, 'project_id': runtime.project_id, 'index': 1,
+        'title': 'Next chapter', 'raw_text': source,
+    })
+    assert chapter.status_code == 201, chapter.text
+    entered, disconnect, delivered, release = (asyncio.Event() for _ in range(4))
+    native_execute = aiosqlite.Cursor.execute
+    held_cursors = []
+
+    async def observe_execute(cursor, sql, *args, **kwargs):
+        result = await native_execute(cursor, sql, *args, **kwargs)
+        if sql.lstrip().startswith('SELECT generation_canvas_event_heads.') and not held_cursors:
+            # SQLite has stepped the actual SELECT; SQLAlchemy has not fetched or closed it.
+            held_cursors.append(cursor)
+            entered.set()
+            await release.wait()
+        return result
+
+    monkeypatch.setattr(aiosqlite.Cursor, 'execute', observe_execute)
+    stream_url = urlsplit(runtime.url + '/events')
+    messages = []
+    request_received = False
+
+    async def receive():
+        nonlocal request_received
+        if not request_received:
+            request_received = True
+            return {'type': 'http.request', 'body': b'', 'more_body': False}
+        await disconnect.wait()
+        delivered.set()
+        return {'type': 'http.disconnect'}
+
+    async def send(message):
+        messages.append(message)
+
+    # Uvicorn uses ASGI HTTP 2.3: StreamingResponse cancels its stream task on disconnect.
+    scope = {'type': 'http', 'asgi': {'version': '3.0', 'spec_version': '2.3'},
+             'http_version': '1.1', 'method': 'GET', 'scheme': 'http',
+             'path': stream_url.path, 'raw_path': stream_url.path.encode(),
+             'query_string': stream_url.query.encode(), 'headers': [],
+             'client': ('127.0.0.1', 12345), 'server': ('127.0.0.1', 80)}
+    request = asyncio.create_task(runtime.app(scope, receive, send))
+    try:
+        await asyncio.wait_for(entered.wait(), 5)
+        assert any(message['type'] == 'http.response.start' and message['status'] == 200 for message in messages)
+        disconnect.set()
+        await asyncio.wait_for(delivered.wait(), 5)
+        release.set()
+        await asyncio.wait_for(request, 5)
+        sequence = await runtime.client.post(
+            f'/api/v1/studio/projects/{runtime.project_id}/directing/chapters/{chapter_id}/sequences',
+            json={'title': 'Next scene', 'position': 0, 'source_version': sha256(source.encode()).hexdigest(),
+                  'span': {'start': 0, 'end': len(source)}},
+        )
+        assert sequence.status_code == 200, sequence.text
+        assert runtime.sessions.kw['bind'].sync_engine.pool.checkedout() == 0
+        assert [message['type'] for message in messages] == ['http.response.start']
+    finally:
+        disconnect.set()
+        release.set()
+        if not request.done():
+            request.cancel()
+        await asyncio.gather(request, return_exceptions=True)
+        # RED can strand an actual cursor; release only the test-owned handle after observing the write.
+        for cursor in held_cursors:
+            try:
+                await cursor.close()
+            except (ValueError, aiosqlite.ProgrammingError):
+                pass
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize('runtime', ['mysql'], indirect=True)
 async def test_mysql_snapshot_waits_for_committed_text_and_replay_follows_consistent_cut(runtime):
     from app.services.task_service import TaskService

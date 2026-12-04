@@ -1,13 +1,17 @@
 import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { chromium } from 'playwright'
-import { createServer } from 'vite'
+import { createServer, optimizeDeps, resolveConfig } from 'vite'
 import { browserCleanup, browserOutput } from './browser-runtime.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const output = await browserOutput('jellyfish-agent-management-')
 const origin = 'http://127.0.0.1:4636'
-const server = await createServer({ root, server: { host: '127.0.0.1', port: 4636, strictPort: true, open: false } })
+const viteConfig = { root, cacheDir: join(output, 'vite-cache'), server: { host: '127.0.0.1', port: 4636, strictPort: true, open: false } }
+// Prepare dependencies before the browser's six-second navigation/action budget starts.
+await optimizeDeps(await resolveConfig(viteConfig, 'serve'))
+const server = await createServer(viteConfig)
 let browser
 let listFails = true
 let agents = [{ id: 'agent1', name: '验收 Agent', type: 'plot', description: '供隔离验收使用的 Agent 简介', isDefault: false, version: '1.0', createdBy: '验收用户', updatedBy: '验收用户' }]
@@ -21,6 +25,9 @@ let releaseStale
 const cleanup = browserCleanup(() => ({ browser, server }))
 try {
   await server.listen()
+  // Warm the actual app entry and eager route graph; the browser still loads the real page.
+  assert.ok(await server.transformRequest('/src/main.tsx'), 'Vite main entry transformed')
+  assert.ok(await server.transformRequest('/src/App.tsx'), 'Vite route entry transformed')
   browser = await chromium.launch({ headless: true, channel: process.env.PLAYWRIGHT_CHANNEL })
   const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1440, height: 900 } })
   page.setDefaultTimeout(6000)
@@ -214,6 +221,10 @@ try {
   assert.deepEqual(deletedIds, ['agent1', 'created-agent', 'created-agent'])
   await page.getByText('已加载 0 项', { exact: true }).waitFor()
   console.log(`Agent management checks passed: ${output}`)
+} catch (error) {
+  // Preserve the original failure in the run log even if Vite shutdown cannot settle.
+  console.error('Agent management scenario failed:', error)
+  throw error
 } finally {
   releaseStale?.()
   await cleanup()

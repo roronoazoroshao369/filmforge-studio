@@ -32,6 +32,9 @@ try {
   await server.listen()
   browser = await chromium.launch({ headless: true, channel: process.env.PLAYWRIGHT_CHANNEL })
   const page = await browser.newPage({ viewport: { width: 1440, height: 960 } })
+  // Keep the initial add/edit/undo/redo batch within one document save.
+  // The separate autosave browser case verifies the native periodic clock.
+  await page.clock.install()
   await page.addInitScript(() => { window.__ENV = { BACKEND_URL: window.location.origin } })
   const chapterRequests = []
   page.on('request', request => { if (/chapters/.test(request.url())) chapterRequests.push(request.url()) })
@@ -47,7 +50,18 @@ try {
 
   assert.equal(await name.count(), 0, 'name is edited only through settings')
   await renameFreeCanvas(page, '第一张独立画布')
+  const firstId = new URL(page.url()).pathname.split('/').at(-1)
+  const savedStatus = page.getByRole('status', { name: '画布保存状态' }).filter({ hasText: '已保存' })
+  await savedStatus.waitFor()
+  const beforeBatch = (await (await fetch(`${base}/${firstId}`)).json()).data
+  assert.equal(beforeBatch.revision, 1)
+  assert.deepEqual(beforeBatch.document.cards, [])
+  const targetSave = request => request.method() === 'PUT' && new URL(request.url()).pathname.endsWith('/' + firstId)
+  const initialWrites = []
+  const onInitialWrite = request => { if (targetSave(request)) initialWrites.push(request.postDataJSON()) }
+  page.on('request', onInitialWrite)
   await openCardList(page)
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000)
   await page.getByRole('button', { name: '文本卡' }).click()
   await page.getByRole('textbox', { name: '文本内容', exact: true }).fill('刷新后仍然存在的正文')
   const viewportBefore = await page.getByLabel('生成画布视口').boundingBox()
@@ -60,12 +74,28 @@ try {
   assert.equal(await page.getByRole('textbox', { name: '文本内容', exact: true }).inputValue(), '')
   await page.getByRole('button', { name: '重做操作', exact: true }).click()
   assert.equal(await page.getByRole('textbox', { name: '文本内容', exact: true }).inputValue(), '刷新后仍然存在的正文')
-  await page.getByRole('button', { name: '保存画布' }).click()
+  // Resume only after the final draft exists; observe both periodic and manual saves.
+  const [initialResponse] = await Promise.all([
+    page.waitForResponse(response => targetSave(response.request())),
+    (async () => {
+      await page.clock.resume()
+      await page.getByRole('button', { name: '保存画布' }).click()
+    })(),
+  ])
+  assert.equal(initialResponse.status(), 200)
+  const initialReceipt = (await initialResponse.json()).data
   await page.getByRole('status').filter({ hasText: '已保存' }).waitFor()
-  const firstId = new URL(page.url()).pathname.split('/').at(-1)
+  page.off('request', onInitialWrite)
   const first = (await (await fetch(`${base}/${firstId}`)).json()).data
   assert.equal(first.revision, 2)
   assert.equal(first.document.cards[0].text, '刷新后仍然存在的正文')
+  assert.equal(initialWrites.length, 1, 'initial edits share one final-document save')
+  assert.equal(initialWrites[0].expected_revision, beforeBatch.revision)
+  assert.deepEqual(initialWrites[0].document.cards, first.document.cards)
+  assert.equal(initialReceipt.request_id, initialWrites[0].request_id)
+  assert.equal(initialReceipt.canvas_id, firstId)
+  assert.equal(initialReceipt.revision, first.revision)
+  console.log('initial document receipt verified', JSON.stringify({ expected_revision: beforeBatch.revision, revision: first.revision, writes: initialWrites.length }))
 
   const more = page.getByRole('button', { name: '更多操作', exact: true })
   const menu = page.getByRole('group', { name: '更多操作选项' })

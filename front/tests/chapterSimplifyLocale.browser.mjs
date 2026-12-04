@@ -31,6 +31,18 @@ const labels = {
 }
 const editor = () => page.getByRole('dialog').filter({ has: page.locator('.chapter-editor-name-row') })
 const visible = text => page.getByText(text, { exact: true }).first().waitFor({ state: 'visible' })
+const settledNotice = description => page.locator('.ant-notification-notice').filter({
+  has: page.getByText(description, { exact: true }),
+})
+// A terminal notification can sit over the mobile result controls and stay open
+// while hovered. Acknowledge only the exact observed task notice as a user would.
+async function acknowledgeSettledNotice(description) {
+  const notice = settledNotice(description)
+  await notice.getByText(description, { exact: true }).waitFor({ state: 'visible' })
+  await notice.locator('.ant-notification-notice-close').click()
+  await notice.waitFor({ state: 'hidden' })
+}
+
 async function chooseLanguage(from, label, lang) {
   await page.goto(base, { waitUntil: 'domcontentloaded' })
   await page.getByRole('button', { name: from.account, exact: true }).click()
@@ -58,6 +70,7 @@ async function finish(locale, { resumed = false, retry = false } = {}) {
   task.status = 'succeeded'
   task.progress = 100
   await visible(locale.success)
+  await acknowledgeSettledNotice(locale.success)
   await visible(locale.ready)
   await verifySource(locale)
   await editor().getByRole('button', { name: locale.result, exact: true }).click()
@@ -93,6 +106,8 @@ async function finish(locale, { resumed = false, retry = false } = {}) {
     task.status = 'succeeded'
     task.progress = 100
     await retryButton.waitFor()
+    await visible(locale.success)
+    await acknowledgeSettledNotice(locale.success)
     await visible(locale.ready)
     assert.equal(await draft.inputValue(), condensed)
     assert.equal(await result.getByRole('textbox', { name: locale.current, exact: true }).inputValue(), raw)
@@ -169,21 +184,14 @@ try {
   await screenshot('simplify-vi-390.png')
   task.status = 'cancelled'
   await visible('Đã hủy tác vụ tinh giản kịch bản.')
+  await acknowledgeSettledNotice('Đã hủy tác vụ tinh giản kịch bản.')
   reuseNext = true
   await start(labels.vi, 'Đã khôi phục tác vụ tinh giản kịch bản của chương hiện tại')
   await finish(labels.vi, { resumed: true, retry: true })
-  // Dismiss completed task notifications through their actual UI controls.
-  const completedNotices = page.locator('.ant-notification-notice').filter({
-    hasText: 'Tinh giản kịch bản bằng AI đã hoàn thành',
-  })
-  while (await completedNotices.count()) {
-    const notice = completedNotices.last()
-    await notice.locator('.ant-notification-notice-close').click()
-    await notice.waitFor({ state: 'hidden' })
-  }
   await start(labels.vi)
   task.status = 'failed'
   await visible('Tinh giản kịch bản thất bại. Vui lòng thử lại sau.')
+  await acknowledgeSettledNotice('Tinh giản kịch bản thất bại. Vui lòng thử lại sau.')
   await verifySource(labels.vi)
   for (const [mode, notice] of [
     ['empty', 'Tinh giản kịch bản thất bại: không có nội dung hợp lệ'],
@@ -200,6 +208,10 @@ try {
     assert.equal(await trigger.isEnabled(), true)
     assert.equal(await editor().getByRole('button', { name: labels.vi.result, exact: true }).count(), 0)
     await screenshot('simplify-' + mode + '-vi-390.png')
+    // Result validation failed. Do not require a success notification; if the
+    // task-level notice is still present, move away so it can expire normally.
+    await page.mouse.move(0, 0)
+    await settledNotice(labels.vi.success).waitFor({ state: 'hidden' })
     resultMode = 'valid'
   }
   await page.setViewportSize({ width: 1366, height: 768 })
@@ -210,6 +222,7 @@ try {
   task.status = 'succeeded'
   task.progress = 100
   await visible(labels.vi.success)
+  await acknowledgeSettledNotice(labels.vi.success)
   await visible(labels.vi.ready)
   await editor().getByRole('button', { name: labels.vi.result, exact: true }).click()
   const stale = page.getByRole('dialog', { name: labels.vi.result, exact: true })

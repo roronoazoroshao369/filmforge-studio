@@ -198,6 +198,8 @@ try {
   await page.getByRole('button',{name:'生成图片',exact:true}).click()
   await modal.waitFor()
   assert.equal(await modal.getByRole('img').count()>0,true,'opened uploads keep main image as default reference')
+  // Wait for the opening motion so the real Cancel pointer target is stable.
+  await modal.and(page.locator(':not(.ant-zoom-appear):not(.ant-zoom-enter)')).waitFor()
   await modal.getByRole('button',{name:'取消',exact:true}).click();await modal.waitFor({state:'hidden'})
  }
  await page.setViewportSize({width:1440,height:900})

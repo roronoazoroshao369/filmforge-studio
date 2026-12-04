@@ -86,6 +86,7 @@ export function SceneObjectPreparation({ projectId, chapterId, sequenceId, edita
   const [sameNameRetry, setSameNameRetry] = useState(0)
   const [descriptionObject, setDescriptionObject] = useState<SceneObjectRead>()
   const [assetEditor, setAssetEditor] = useState<AssetSummary>()
+  const closingAsset = useRef(false)
   const [draft, setDraft] = useState<{ object: SceneObjectRead; name: string; description: string }>()
   const [uploadObject, setUploadObject] = useState<SceneObjectRead>()
   const [choiceError, setChoiceError] = useState<{ objectId: string; message: string; retry?: ObjectChoice }>()
@@ -166,9 +167,10 @@ export function SceneObjectPreparation({ projectId, chapterId, sequenceId, edita
   const running = activeTask(data)
   useEffect(() => {
     if (!running || submitting || saving) return
-    const timer = window.setTimeout(() => void read(), 1200)
+    // An automatic refresh must not invalidate the authoritative read on return from an asset.
+    const timer = window.setTimeout(() => { if (!closingAsset.current) void read() }, 1200)
     return () => window.clearTimeout(timer)
-  }, [running, submitting, saving, data, error, read])
+  }, [running, submitting, saving, data, error, read, assetEditor])
 
   const extract = async () => {
     if (!editable || submitting || running && !pendingRequest) return
@@ -254,9 +256,13 @@ export function SceneObjectPreparation({ projectId, chapterId, sequenceId, edita
     if (outer) outer.scrollTop = 0
   }
   const closeAsset = useCallback(async () => {
-    await read()
-    setAssetEditor(undefined)
-    if (inManagement) setAssetReturn(assetOrigin.current)
+    if (closingAsset.current) return
+    closingAsset.current = true
+    try {
+      await read()
+      setAssetEditor(undefined)
+      if (inManagement) setAssetReturn(assetOrigin.current)
+    } finally { closingAsset.current = false }
   }, [inManagement, read])
   const confirmExtraction = () => {
     if (pendingRequest) { void extract(); return }

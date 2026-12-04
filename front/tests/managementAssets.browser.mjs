@@ -306,6 +306,10 @@ try {
     const titleBox=await box(longLink)
     assert.ok(arrow.x>=titleBox.x && arrow.x+arrow.width<=titleBox.x+titleBox.width+1, 'long-name navigation arrow stays within the visible link')
     const primary = page.getByRole('button', { name: '新建演员', exact: true })
+    // Closing the appearance menu can leave the pointer over this button at tablet widths.
+    // Verify the resting theme color after the pointer leaves and the transition settles.
+    await page.mouse.move(0, 0)
+    await page.waitForFunction(button => !button.matches(':hover') && getComputedStyle(button).backgroundColor === 'rgb(36, 95, 197)', await primary.elementHandle())
     assert.equal(await primary.evaluate(button => getComputedStyle(button).backgroundColor), 'rgb(36, 95, 197)')
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
     assert.ok(await page.locator('.asset-library-grid').first().evaluate(node => {

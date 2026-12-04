@@ -258,7 +258,11 @@ try {
   await page.getByRole('menuitem',{name:'基础卡',exact:true}).focus();await page.keyboard.press('Space')
   await page.getByRole('menuitem',{name:'文本卡',exact:true}).waitFor()
   await page.keyboard.press('Escape');await page.keyboard.press('Escape')
+  await page.getByRole('menuitem',{name:'基础卡',exact:true}).waitFor({state:'hidden'})
   const rootBox=await menu.boundingBox()
+  // Escape closes the submenu without moving the pointer. Leave the trigger before testing a fresh hover.
+  await menu.getByRole('menuitem',{name:'粘贴',exact:true}).hover()
+  assert.equal(await menu.getByRole('menuitem',{name:'新建节点',exact:true}).evaluate(el=>el.matches(':hover')),false,'pointer leaves the closed submenu trigger')
   await menu.getByRole('menuitem',{name:'新建节点',exact:true}).hover()
   await page.getByRole('menuitem',{name:'基础卡',exact:true}).waitFor()
   assert.deepEqual(await menu.boundingBox(),rootBox,'opening the category popup never resizes or moves its parent')
@@ -273,6 +277,26 @@ try {
   await page.getByRole('menuitem',{name:'基础卡',exact:true}).waitFor()
   await page.keyboard.press('Escape');await menu.waitFor()
   await page.keyboard.press('Escape');await menu.waitFor({state:'hidden'});assert.equal(await menu.count(),0,'Escape closes all three levels one at a time')
+  // Two Escape events can arrive before React commits (e.g. a rapid keyboard/assistive input burst).
+  await page.mouse.move(0,0)
+  await page.getByLabel('生成画布视口',{exact:true}).focus()
+  await page.keyboard.press('Shift+F10');await menu.waitFor()
+  const addNode=menu.getByRole('menuitem',{name:'新建节点',exact:true})
+  await addNode.focus();await page.keyboard.press('Space')
+  const basicCategory=page.getByRole('menuitem',{name:'基础卡',exact:true})
+  await basicCategory.focus();await page.keyboard.press('Space')
+  await page.getByRole('menuitem',{name:'文本卡',exact:true}).waitFor()
+  assert.equal(await addNode.getAttribute('aria-expanded'),'true')
+  assert.equal(await basicCategory.getAttribute('aria-expanded'),'true')
+  await page.evaluate(() => {
+    const target=document.activeElement
+    for (let i=0;i<2;i++) target.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))
+  })
+  await basicCategory.waitFor({state:'hidden'})
+  assert.equal(await addNode.getAttribute('aria-expanded'),'false','rapid Escape closes both submenus')
+  await addNode.and(page.locator(':focus')).waitFor()
+  assert.equal(await addNode.evaluate(element=>document.activeElement===element),true,'rapid Escape restores focus to the retained root item')
+  await page.keyboard.press('Escape');await menu.waitFor({state:'hidden'})
   await page.getByLabel('生成画布视口',{exact:true}).focus()
   await page.keyboard.press('Shift+F10');await menu.waitFor();
   await page.waitForFunction(()=>!!document.activeElement?.closest('.generation-context-host'))

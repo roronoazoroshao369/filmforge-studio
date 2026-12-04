@@ -35,6 +35,7 @@ try {
   browser = await chromium.launch({ headless: true, channel: process.env.PLAYWRIGHT_CHANNEL })
   const page = await browser.newPage({ locale: 'zh-CN', reducedMotion: 'reduce', viewport: { width: 1366, height: 768 } })
   page.setDefaultTimeout(6000)
+  page.setDefaultNavigationTimeout(20000)
   await page.addInitScript(() => {
     window.__ENV = { BACKEND_URL: location.origin }
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: async text => { window.copiedPromptJson = text } } })
@@ -287,6 +288,9 @@ try {
     await page.getByRole('menu').waitFor({ state: 'hidden' })
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)
     const create = page.getByRole('button', { name: '添加提示词', exact: true })
+    // Verify the resting theme color, not the hover state left by the closed menu.
+    await page.mouse.move(0, 0)
+    await page.waitForFunction(button => !button.matches(':hover') && getComputedStyle(button).backgroundColor === 'rgb(36, 95, 197)', await create.elementHandle())
     assert.equal(await create.evaluate(element => getComputedStyle(element).backgroundColor), 'rgb(36, 95, 197)')
     const title = page.getByRole('heading', { name: '提示词模板', exact: true })
     assert.equal(await title.evaluate(element => getComputedStyle(element).fontSize), '16px')

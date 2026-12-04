@@ -123,6 +123,9 @@ try {
   await point('blank', 'right').press('Enter')
   await point('empty-movement', 'left').press('Enter')
   await poll(state => state.document.cards.find(item => item.id === 'empty-movement').input_bindings?.some(binding => binding.input_port === 'acceptance_basis'))
+  // A committed connection may be readable before the editing browser receives its save receipt.
+  await page.getByRole('status', { name: '画布保存状态', exact: true }).filter({ hasText: /^已保存$/ }).waitFor()
+  assert.equal(await page.evaluate(id => localStorage.getItem(`jellyfish:generation:canvas-project:${id}:recovery`), canvas.id), null, 'confirmed connection save clears the recovery record before reload')
   await page.reload()
   const card = page.locator('.wb-details:visible')
   const region = () => page.locator('.canvas-association-inspect:visible:not(.ant-zoom-big-leave)')
@@ -187,7 +190,23 @@ try {
     assert.equal(await card.evaluate(element => element.scrollWidth <= element.clientWidth), true)
     await checkAcceptanceEntry()
     await card.screenshot({ path: join(output, id + '-acceptance-mobile.png') })
+    if (id === 'movement') {
+      // A real header tooltip can still be leaving while the viewport narrows.
+      await page.setViewportSize({ width: 1440, height: 1000 })
+      await card.locator('xpath=self::*[@data-narrow="false"]').waitFor()
+      await card.getByRole('button', { name: '关闭详情', exact: true }).hover()
+      const closeHint = page.getByRole('tooltip').filter({ hasText: '关闭详情' })
+      await closeHint.waitFor()
+      await card.screenshot({ path: join(output, 'movement-tooltip-desktop.png') })
+      await page.setViewportSize({ width: 390, height: 844 })
+      const geometry = await card.evaluate(element => ({ scrollWidth: element.scrollWidth, clientWidth: element.clientWidth }))
+      console.log('movement close tooltip resize', JSON.stringify(geometry))
+      assert.equal(geometry.scrollWidth <= geometry.clientWidth, true, 'leaving header tooltip must not expand the narrow editor')
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true, 'leaving tooltip must not expand the viewport')
+      await card.screenshot({ path: join(output, 'movement-tooltip-mobile.png') })
+    }
     await closeCanvasDetails(page)
+    if (id === 'movement') await page.getByRole('tooltip').filter({ hasText: '关闭详情' }).waitFor({ state: 'hidden' })
     await page.setViewportSize({ width: 1440, height: 1000 })
   }
   // Restore a pre-upgrade local draft. Cleanup is outside edit history and cannot be undone.
@@ -229,6 +248,9 @@ try {
   await assertCleaned()
   await page.getByRole('button', { name: '撤销操作', exact: true }).click()
   await poll(state => state.document.cards.find(item => item.id === 'blank').name === '补充名称后的验收')
+  // The server revision can be visible before the browser has accepted its save receipt.
+  await page.getByRole('status', { name: '画布保存状态', exact: true }).filter({ hasText: /^已保存$/ }).waitFor()
+  assert.equal(await page.evaluate(id => localStorage.getItem(`jellyfish:generation:canvas-project:${id}:recovery`), canvas.id), null, 'confirmed save clears the recovery record before reload')
   await page.reload()
   await assertCleaned()
   await openCanvasCard(page, 'shot')
